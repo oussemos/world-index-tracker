@@ -1,18 +1,25 @@
 import { compare, groupPeriods, historyFile, toSnapshot, weightsBy } from './compare.js';
-import { changesChart, leaderChart, leaderLegend } from './charts.js';
+import { changesChart, legend, lineChart } from './charts.js';
 import { h, hideTooltip } from './dom.js';
-import { count, dayLabel, monthLabel, monthNumber, percent } from './format.js';
+import { count, dayLabel, monthLabel, monthNumber, percent, shortPercent } from './format.js';
+import { detectLanguage, getLanguage, setLanguage, t, translateName } from './i18n.js';
 import { renderStock } from './stock.js';
 import { change, num, stockCell, stockLink, table } from './tables.js';
+import { getTheme, onSystemThemeChange, setTheme } from './theme.js';
 
 const $ = (id) => document.getElementById(id);
 const LIST_SIZE = 50;
 const SHORT_LIST = 12;
+const TITLE = document.title;
 
 const state = { from: '', to: '', unit: 'year', field: 'sector', query: '', expanded: new Set() };
 let index;
 let months;
+let latest; // snapshot of the last month
 let view; // the two loaded snapshots and their differences
+let openStock = null; // history of the company on screen, if any
+let stockPage = null; // what renderStock returned for it
+let overviewScroll = 0;
 
 // --- data ---
 
@@ -32,9 +39,16 @@ function loadSnapshot(month) {
   return cache.get(month);
 }
 
+function showError(error) {
+  console.error(error);
+  $('error').textContent = t('loadError', error.message);
+  $('error').hidden = false;
+}
+
 // --- period ---
 
 const isMonth = (month) => months.some((m) => m.month === month);
+const info = (month) => months.find((m) => m.month === month);
 
 // The last available month at least `n` months before `month`, or the first one.
 function monthsBefore(month, n) {
@@ -45,12 +59,12 @@ function monthsBefore(month, n) {
 function readHash() {
   const [from, to] = location.hash.slice(1).split('..');
   if (isMonth(from) && isMonth(to) && from < to) return { from, to };
-  const latest = months.at(-1).month;
-  return { from: monthsBefore(latest, 12), to: latest };
+  const last = months.at(-1).month;
+  return { from: monthsBefore(last, 12), to: last };
 }
 
 async function setPeriod(from, to) {
-  if (from === to) return render();
+  if (from === to) return renderPeriod();
   if (from > to) [from, to] = [to, from];
   Object.assign(state, { from, to });
   state.expanded.clear();
@@ -70,36 +84,28 @@ async function setPeriod(from, to) {
   $('comparison').classList.remove('loading');
 }
 
-function render() {
-  renderPeriod();
-  renderComparison();
-  renderList();
-}
-
-function showError(error) {
-  console.error(error);
-  $('error').textContent = `The index data could not be loaded (${error.message}). Reload the page to try again.`;
-  $('error').hidden = false;
-}
-
-const PRESETS = [['1 month', 1], ['3 months', 3], ['1 year', 12], ['5 years', 60], ['All', Infinity]];
+const PRESET_MONTHS = [1, 3, 12, 60, Infinity];
 
 function periodLabel({ from, to, key }) {
-  if (key.length === 4) return to.endsWith('-12') ? key : `${key}, until ${monthLabel(to)}`;
-  return monthNumber(to) - monthNumber(from) === 1 ? monthLabel(to) : `After ${monthLabel(from)}, until ${monthLabel(to)}`;
+  if (key.length === 4) return to.endsWith('-12') ? key : t('yearUntil', key, monthLabel(to));
+  return monthNumber(to) - monthNumber(from) === 1 ? monthLabel(to) : t('afterUntil', monthLabel(from), monthLabel(to));
+}
+
+function press(group, value) {
+  for (const button of group.children) button.setAttribute('aria-pressed', String(button.dataset.value === value));
 }
 
 function renderPeriod() {
   $('from').value = state.from;
   $('to').value = state.to;
-  const latest = months.at(-1).month;
-  $('presets').replaceChildren(...PRESETS.map(([label, n]) => {
-    const from = monthsBefore(latest, n);
+  const last = months.at(-1).month;
+  $('presets').replaceChildren(...t('presets').map((label, i) => {
+    const from = monthsBefore(last, PRESET_MONTHS[i]);
     return h('button', {
-      type: 'button', 'aria-pressed': String(state.to === latest && state.from === from), onclick: () => setPeriod(from, latest),
+      type: 'button', 'aria-pressed': String(state.to === last && state.from === from), onclick: () => setPeriod(from, last),
     }, label);
   }));
-  for (const button of $('unit').children) button.setAttribute('aria-pressed', String(button.dataset.value === state.unit));
+  press($('unit'), state.unit);
 
   const periods = groupPeriods(months, state.unit);
   const selected = periods.find((p) => p.from === state.from && p.to === state.to)?.key;
@@ -118,88 +124,88 @@ function moveSelection(event) {
   if (next) setPeriod(next.from, next.to);
 }
 
-// --- tables ---
+// --- comparison ---
 
 function expandable(key, items, size, draw, rerender) {
   const shown = state.expanded.has(key) ? items : items.slice(0, size);
   const more = items.length > shown.length
-    ? h('button', { type: 'button', class: 'more', onclick: () => { state.expanded.add(key); rerender(); } }, `Show all ${count(items.length)}`)
+    ? h('button', { type: 'button', class: 'more', onclick: () => { state.expanded.add(key); rerender(); } }, t('showAll', count(items.length)))
     : null;
-  return [draw(shown), more];
+  return [draw(shown), more].filter(Boolean);
 }
 
-// Month in which each stock last joined or left during the selected period.
+// Month in which each company last joined or left during the selected period.
 function eventMonths(kind) {
   const when = new Map();
   for (const m of months) if (m.month > state.from && m.month <= state.to) for (const id of m[kind]) when.set(id, m.month);
   return when;
 }
 
-function changeCard(kind, title, stocks, weightTitle) {
+function changeCard(kind, stocks, month) {
   const when = eventMonths(kind);
   const body = stocks.length
-    ? expandable(kind, stocks, SHORT_LIST, (shown) => table([['Stock'], ['Month'], [weightTitle, 'num']], shown.map((s) =>
-      h('tr', null, stockCell(s, `${s.sector} · ${s.country}`), h('td', { class: 'when' }, monthLabel(when.get(s.id))), num(percent(s.weight))))), renderComparison)
-    : [h('p', { class: 'muted' }, 'None in this period.')];
-  return h('section', { class: 'card' }, h('h2', null, title), h('p', { class: 'big' }, count(stocks.length)), ...body);
+    ? expandable(kind, stocks, SHORT_LIST, (shown) => table([[t('company')], [t('month')], [t('weightIn', monthLabel(month)), 'num']], shown.map((s) =>
+      h('tr', null, stockCell(s, `${translateName(s.sector)} · ${translateName(s.country)}`),
+        h('td', { class: 'when' }, monthLabel(when.get(s.id))), num(percent(s.weight))))), renderComparison)
+    : [h('p', { class: 'muted' }, t('none'))];
+  return h('section', { class: 'card' }, h('h2', null, t(kind)), h('p', { class: 'big' }, count(stocks.length)), ...body);
 }
 
 function topTenCard() {
   const { before, after } = view;
   const top = [...after.stocks.values()].slice(0, 10);
-  const dropped = [...before.stocks.values()].slice(0, 10).filter((s) => !top.some((t) => t.id === s.id));
+  const dropped = [...before.stocks.values()].slice(0, 10).filter((s) => !top.some((other) => other.id === s.id));
   return h('section', { class: 'card' },
-    h('h2', null, `Top 10 in ${monthLabel(state.to)}`),
-    table([['#', 'num'], ['Stock'], [`Rank ${monthLabel(state.from)}`, 'num'], ['Weight', 'num'], ['Change', 'num']], top.map((s) => {
+    h('h2', null, t('topTenIn', monthLabel(state.to))),
+    table([['#', 'num'], [t('company')], [t('rankIn', monthLabel(state.from)), 'num'], [t('weight'), 'num'], [t('change'), 'num']], top.map((s) => {
       const old = before.stocks.get(s.id);
-      return h('tr', null, num(String(s.rank)), stockCell(s), num(old ? count(old.rank) : 'not in index'), num(percent(s.weight)),
-        old ? change(s.weight - old.weight) : num('new'));
+      return h('tr', null, num(String(s.rank)), stockCell(s), num(old ? count(old.rank) : t('notInIndex')), num(percent(s.weight)),
+        old ? change(s.weight - old.weight) : num(t('isNew')));
     })),
     dropped.length
-      ? h('p', { class: 'muted more' }, 'No longer in the top 10: ', dropped.map((s, i) => {
+      ? h('p', { class: 'muted more' }, t('noLongerTop'), dropped.flatMap((s, i) => {
         const now = after.stocks.get(s.id);
-        return [i ? ', ' : '', stockLink(s.id, s.name), ` (${s.rank} → ${now ? now.rank : 'left the index'})`];
-      }).flat())
+        return [i ? ', ' : '', stockLink(s.id, s.name), ` (${s.rank} → ${now ? count(now.rank) : t('leftIndex')})`];
+      }))
       : null);
 }
 
 function moversCard() {
   const { moved } = view;
   const rows = (stocks) => stocks.map((s) => h('tr', null, stockCell(s), num(percent(s.before.weight)), num(percent(s.weight)), change(s.change)));
-  const heads = (label) => [[label], [monthLabel(state.from), 'num'], [monthLabel(state.to), 'num'], ['Change', 'num']];
+  const heads = (label) => [[label], [monthLabel(state.from), 'num'], [monthLabel(state.to), 'num'], [t('change'), 'num']];
   return h('section', { class: 'card' },
-    h('h2', null, 'Biggest weight changes'),
-    table(heads('Gained'), rows(moved.slice(0, 5))),
-    table(heads('Lost'), rows(moved.slice(-5).reverse())));
+    h('h2', null, t('moversTitle')),
+    table(heads(t('gained')), rows(moved.slice(0, 5))),
+    table(heads(t('lost')), rows(moved.slice(-5).reverse())));
 }
 
 function breakdownCard() {
   const before = weightsBy(view.before, state.field);
   const after = weightsBy(view.after, state.field);
   const names = [...new Set([...after.keys(), ...before.keys()])].sort((a, b) => (after.get(b) ?? 0) - (after.get(a) ?? 0));
-  const button = (field, label) => h('button', {
+  const button = (field) => h('button', {
     type: 'button', 'aria-pressed': String(state.field === field), onclick: () => { state.field = field; renderComparison(); },
-  }, label);
+  }, t(field));
   return h('section', { class: 'card' },
-    h('div', { class: 'card-head' }, h('h2', null, 'Weight by sector and country'),
-      h('div', { class: 'toggle', role: 'group', 'aria-label': 'Break down by' }, button('sector', 'Sector'), button('country', 'Country'))),
+    h('div', { class: 'card-head' }, h('h2', null, t('breakdownTitle')),
+      h('div', { class: 'toggle', role: 'group', 'aria-label': t('breakdownBy') }, button('sector'), button('country'))),
     ...expandable('breakdown', names, SHORT_LIST, (shown) => table(
-      [[state.field === 'sector' ? 'Sector' : 'Country'], [monthLabel(state.from), 'num'], [monthLabel(state.to), 'num'], ['Change', 'num']],
+      [[t(state.field)], [monthLabel(state.from), 'num'], [monthLabel(state.to), 'num'], [t('change'), 'num']],
       shown.map((name) => {
         const a = before.get(name) ?? 0;
         const b = after.get(name) ?? 0;
-        return h('tr', null, h('td', null, name), num(percent(a)), num(percent(b)), change(b - a));
+        return h('tr', null, h('td', null, translateName(name)), num(percent(a)), num(percent(b)), change(b - a));
       })), renderComparison));
 }
 
 function renderComparison() {
   if (!view) return;
   const { before, after, joined, left } = view;
+  const size = (month) => ({ stocks: count(info(month).count), companies: count(info(month).companies) });
   $('comparison').replaceChildren(
-    h('p', null, `${dayLabel(before.date)} to ${dayLabel(after.date)}: the index went from ${count(before.stocks.size)} to ${count(after.stocks.size)} stocks.`),
-    h('div', { class: 'pair' },
-      changeCard('joined', 'Joined', joined, `Weight ${monthLabel(state.to)}`),
-      changeCard('left', 'Left', left, `Weight ${monthLabel(state.from)}`)),
+    h('p', null, t('summary', dayLabel(before.date), dayLabel(after.date), size(state.from), size(state.to))),
+    h('div', { class: 'pair' }, changeCard('joined', joined, state.to), changeCard('left', left, state.from)),
     h('div', { class: 'pair' }, topTenCard(), moversCard()),
     breakdownCard());
 }
@@ -208,41 +214,68 @@ function renderList() {
   if (!view) return;
   const words = state.query.toLowerCase().split(/\s+/).filter(Boolean);
   const stocks = [...view.after.stocks.values()].filter((s) => {
-    const text = `${s.name} ${s.ticker} ${s.sector} ${s.country} ${s.isin}`.toLowerCase();
+    const text = [s.name, s.ticker, s.sector, s.country, translateName(s.sector), translateName(s.country), ...s.classes.map((c) => c.isin)].join(' ').toLowerCase();
     return words.every((word) => text.includes(word));
   });
-  $('list-title').textContent = `All stocks in ${monthLabel(state.to)}`;
+  $('list-title').textContent = t('listTitle', monthLabel(state.to));
   $('list').replaceChildren(...(stocks.length
     ? expandable('list', stocks, LIST_SIZE, (shown) => table(
-      [['#', 'num'], ['Stock'], ['Sector', 'wide'], ['Country', 'wide'], ['Weight', 'num'], [`Since ${monthLabel(state.from)}`, 'num']],
+      [['#', 'num'], [t('company')], [t('sector'), 'wide'], [t('country'), 'wide'], [t('weight'), 'num'], [t('since', monthLabel(state.from)), 'num']],
       shown.map((s) => {
         const old = view.before.stocks.get(s.id);
-        return h('tr', null, num(count(s.rank)), stockCell(s), h('td', { class: 'wide' }, s.sector), h('td', { class: 'wide' }, s.country),
-          num(percent(s.weight)), old ? change(s.weight - old.weight) : num('joined'));
-      })), renderList).filter(Boolean)
-    : [h('p', { class: 'muted more' }, `No stock in the index matches “${state.query}”.`)]));
+        return h('tr', null, num(count(s.rank)), stockCell(s), h('td', { class: 'wide' }, translateName(s.sector)), h('td', { class: 'wide' }, translateName(s.country)),
+          num(percent(s.weight)), old ? change(s.weight - old.weight) : num(t('isNew')));
+      })), renderList)
+    : [h('p', { class: 'muted more' }, t('noMatch', state.query))]));
 }
 
-// --- page ---
+// --- top of the page ---
 
-const TITLE = document.title;
-let stockPage = null; // the stock on screen, if any
-let overviewScroll = 0;
+function renderHero() {
+  const [first, ...others] = [...latest.stocks.values()].slice(0, 6);
+  const lastOther = months.findLastIndex((m) => m.leader !== first.id);
+  const previous = index.leaders.find((l) => l.id === months[lastOther]?.leader);
+  $('hero').replaceChildren(
+    h('div', null,
+      h('p', { class: 'muted' }, t('numberOne')),
+      h('p', { class: 'name' }, stockLink(first.id, first.name)),
+      h('p', { class: 'weight' }, t('ofIndex', percent(first.weight))),
+      h('p', { class: 'muted' }, t('firstSince', monthLabel(months[lastOther + 1].month), previous?.name))),
+    h('ol', { start: 2 }, others.map((s) => h('li', null, h('span', { class: 'muted' }, String(s.rank)), stockLink(s.id, s.name), h('span', { class: 'num' }, percent(s.weight))))));
+}
 
+const concentration = () => [['topTen', 'top10'], ['unitedStates', 'us']].map(([name, field]) => ({ name: t(name), values: months.map((m) => m[field]) }));
+
+function renderLegends() {
+  legend($('leader-legend'), index.leaders.map(({ id, name }) =>
+    [stockLink(id, name), t('firstIn', months.filter((m) => m.leader === id).length, months.length)]));
+  legend($('concentration-legend'), concentration().map(({ name, values }) => {
+    const [before, now] = [values[0], values.at(-1)];
+    return [name, t(now >= before ? 'nowAndThen' : 'nowAndThenDown', shortPercent(now), shortPercent(before), monthLabel(months[0].month))];
+  }));
+}
+
+// Charts measure their container, so they can only be drawn while the overview is visible.
 function drawOverviewCharts() {
-  leaderChart($('leader-chart'), index);
+  lineChart($('leader-chart'), {
+    months, format: percent, height: 290, label: t('leadersChart'),
+    series: index.leaders.map(({ name, weights }) => ({ name, values: weights })),
+    band: months.map((m) => index.leaders.findIndex((l) => l.id === m.leader)),
+  });
+  lineChart($('concentration-chart'), { months, format: shortPercent, label: t('concentrationChart'), series: concentration() });
   if (state.from) renderPeriod();
 }
 
-// "#stock=ISIN" opens a stock, anything else the overview. Charts need a visible container
-// to measure, so they are drawn after switching.
+// --- pages ---
+
+// "#stock=ISIN" opens a company, anything else the overview.
 async function route() {
   hideTooltip();
   const isin = location.hash.match(/^#stock=(\w+)$/)?.[1];
   if (isin) return showStock(index.alias[isin] ?? isin);
 
   const wasStock = $('overview').hidden;
-  stockPage = null;
+  openStock = stockPage = null;
   $('stock').hidden = true;
   $('overview').hidden = false;
   document.title = TITLE;
@@ -262,43 +295,47 @@ async function showStock(id) {
     $('overview').hidden = true;
     $('stock').hidden = false;
     $('error').hidden = true;
-    const backHref = state.from ? `#${state.from}..${state.to}` : '#';
-    if (!stock) {
-      stockPage = null;
-      document.title = TITLE;
-      $('stock').replaceChildren(h('p', null, 'No stock with this ISIN has been in the index since December 2014. ', h('a', { href: backHref }, 'Back to the index')));
-      return;
-    }
-    stockPage = renderStock($('stock'), { months, stock, backHref });
-    document.title = `${stock.name} – ${TITLE}`;
+    openStock = stock ?? null;
+    drawStock();
     scrollTo(0, 0);
-    stockPage.title.focus({ preventScroll: true });
+    stockPage?.title.focus({ preventScroll: true });
   } catch (error) {
     showError(error);
   }
 }
 
-async function renderHero() {
-  const latest = months.at(-1);
-  const snapshot = await loadSnapshot(latest.month);
-  const [first, ...others] = [...snapshot.stocks.values()].slice(0, 6);
-  const lastOther = months.findLastIndex((m) => m.leader !== first.id);
-  const previous = index.leaders.find((l) => l.id === months[lastOther]?.leader);
-  $('as-of').textContent = `MSCI World: ${count(latest.count)} stocks on ${dayLabel(latest.date)}`;
-  $('hero').replaceChildren(
-    h('div', null,
-      h('p', { class: 'muted' }, 'Number one in the index'),
-      h('p', { class: 'name' }, stockLink(first.id, first.name)),
-      h('p', { class: 'weight' }, `${percent(first.weight)} of the index`),
-      h('p', { class: 'muted' }, `First since ${monthLabel(months[lastOther + 1].month)}`, previous ? `, when it overtook ${previous.name}` : '')),
-    h('ol', { start: 2 }, others.map((s) => h('li', null, h('span', { class: 'muted' }, String(s.rank)), stockLink(s.id, s.name), h('span', { class: 'num' }, percent(s.weight))))));
+function drawStock() {
+  const backHref = state.from ? `#${state.from}..${state.to}` : '#';
+  document.title = openStock ? `${openStock.name} – ${TITLE}` : TITLE;
+  stockPage = openStock ? renderStock($('stock'), { months, stock: openStock, backHref }) : null;
+  if (!openStock) $('stock').replaceChildren(h('p', null, t('unknownStock'), h('a', { href: backHref }, t('back'))));
+}
+
+// Everything whose text depends on the language.
+function renderTexts() {
+  document.documentElement.lang = getLanguage();
+  for (const el of document.querySelectorAll('[data-t]')) el.textContent = t(el.dataset.t);
+  for (const el of document.querySelectorAll('[data-t-label]')) el.setAttribute('aria-label', t(el.dataset.tLabel));
+  for (const el of document.querySelectorAll('[data-t-placeholder]')) el.placeholder = t(el.dataset.tPlaceholder);
+  press($('language'), getLanguage());
+  press($('theme'), getTheme());
+  if (!latest) return;
+
+  const last = months.at(-1);
+  $('as-of').textContent = t('asOf', count(last.count), count(last.companies), dayLabel(last.date));
+  for (const select of [$('from'), $('to')]) {
+    const { value } = select;
+    select.replaceChildren(...months.map((m) => h('option', { value: m.month }, monthLabel(m.month))).reverse());
+    select.value = value;
+  }
+  renderHero();
+  renderLegends();
+  renderComparison();
+  renderList();
 }
 
 function wire() {
   history.scrollRestoration = 'manual'; // route() restores the overview's position itself
-  const options = () => months.map((m) => h('option', { value: m.month }, monthLabel(m.month))).reverse();
-  $('from').append(...options());
-  $('to').append(...options());
   $('period').addEventListener('change', () => setPeriod($('from').value, $('to').value));
   $('period').addEventListener('submit', (event) => event.preventDefault());
   $('unit').addEventListener('click', (event) => {
@@ -312,22 +349,39 @@ function wire() {
     state.expanded.delete('list');
     renderList();
   });
+  $('language').addEventListener('click', (event) => {
+    if (!event.target.dataset.value) return;
+    setLanguage(event.target.dataset.value);
+    renderTexts();
+    if ($('overview').hidden) drawStock();
+    else drawOverviewCharts();
+  });
   addEventListener('hashchange', route);
   let width = innerWidth;
   addEventListener('resize', () => {
     if (innerWidth === width) return;
     width = innerWidth;
-    if (stockPage) stockPage.draw();
+    if ($('overview').hidden) stockPage?.draw();
     else drawOverviewCharts();
   });
 }
 
+$('theme').addEventListener('click', (event) => {
+  if (!event.target.dataset.value) return;
+  setTheme(event.target.dataset.value);
+  press($('theme'), getTheme());
+});
+onSystemThemeChange(() => press($('theme'), getTheme()));
+
+detectLanguage();
+renderTexts();
 try {
   index = await getJson('data/index.json');
   months = index.months;
+  latest = await loadSnapshot(months.at(-1).month);
+  renderTexts();
   wire();
-  leaderLegend($('leader-legend'), index);
-  await Promise.all([renderHero(), route()]);
+  await route();
 } catch (error) {
   showError(error);
 }

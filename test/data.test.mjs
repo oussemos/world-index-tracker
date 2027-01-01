@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { KNOWN_LINKS } from '../scripts/known-links.mjs';
+import { FRENCH_NAMES, TEXT } from '../site/js/i18n.js';
 import { compare, groupPeriods, HISTORY_FILES, historyFile, toSnapshot } from '../site/js/compare.js';
 
 const read = async (path) => JSON.parse(await readFile(new URL(`../site/data/${path}`, import.meta.url), 'utf8'));
@@ -10,20 +10,20 @@ const index = await read('index.json');
 const load = async (month) => toSnapshot(await read(`snapshots/${month}.json`), index.alias);
 
 test('every snapshot is plausible', async () => {
-  for (const { month, date, count } of index.months) {
+  for (const { month, date, count, companies, top10, us } of index.months) {
     const raw = await read(`snapshots/${month}.json`);
     assert.ok(date.startsWith(month), `${month} holds data of ${date}`);
-    const merged = raw.holdings.length - count;
-    const reviewed = KNOWN_LINKS.filter((pair) => pair.every((isin) => raw.holdings.some((r) => r[0] === isin))).length;
-    assert.equal(merged, reviewed, `${month}: stocks share an id without being a known link`);
+    assert.equal(count, raw.holdings.length, month);
+    assert.ok(count - companies > 0 && count - companies < 40, `${month}: ${count} stocks from ${companies} companies`);
+    assert.ok(top10 > 5 && top10 < us && us < 85, `${month}: top 10 ${top10}%, US ${us}%`);
     const total = raw.holdings.reduce((sum, r) => sum + r[5], 0);
     assert.ok(total > 97 && total < 101, `${month}: weights add up to ${total}`);
   }
 });
 
-test('the number of stocks adds up from month to month', () => {
+test('the number of companies adds up from month to month', () => {
   index.months.slice(1).forEach((m, i) => {
-    assert.equal(index.months[i].count + m.joined.length - m.left.length, m.count, m.month);
+    assert.equal(index.months[i].companies + m.joined.length - m.left.length, m.companies, m.month);
   });
 });
 
@@ -45,17 +45,38 @@ test('stock histories hold exactly what the snapshots hold', async () => {
   const files = await Promise.all(Array.from({ length: HISTORY_FILES }, (_, i) => read(`history/${i}.json`)));
   files.forEach((file, i) => Object.keys(file).forEach((id) => assert.equal(historyFile(id), `${i}.json`)));
   const histories = Object.entries(Object.assign({}, ...files));
-  for (const [m, { month, count }] of index.months.entries()) {
+  for (const [m, { month, companies }] of index.months.entries()) {
     const { stocks } = await load(month);
     const held = histories.filter(([, history]) => history.weights[m] !== null);
-    assert.equal(held.length, count, month);
+    assert.equal(held.length, companies, month);
     for (const [id, { weights, ranks }] of held) {
       assert.ok(Math.abs(weights[m] - stocks.get(id).weight) < 1e-5 && ranks[m] === stocks.get(id).rank, `${month} ${id}`);
     }
   }
 });
 
-test('Google becoming Alphabet is not a change', () => {
-  const october = index.months.find((m) => m.month === '2015-10');
-  assert.ok(!october.joined.includes('US02079K3059') && !october.left.includes('US38259P5089'));
+test('Alphabet is one company throughout, under its old and new name', async () => {
+  const [a, c] = [index.alias.US02079K3059, index.alias.US02079K1079];
+  assert.ok(a && a === c);
+  for (const { month, joined, left } of index.months) {
+    assert.ok(!joined.includes(a) && !left.includes(a), month);
+    const { classes, weight } = (await load(month)).stocks.get(a);
+    assert.equal(classes.length, 2, month);
+    assert.ok(Math.abs(classes[0].weight + classes[1].weight - weight) < 1e-9, month);
+  }
+});
+
+test('similar names of different companies stay apart', async () => {
+  const names = [...(await load('2026-12')).stocks.values()].map((s) => s.name);
+  for (const word of ['SOFTBANK', 'OTSUKA', 'HEINEKEN']) assert.equal(names.filter((n) => n.startsWith(word)).length, 2, word);
+});
+
+test('French covers every text, sector and country', async () => {
+  assert.deepEqual(Object.keys(TEXT.fr), Object.keys(TEXT.en));
+  for (const key of Object.keys(TEXT.en)) assert.equal(typeof TEXT.fr[key], typeof TEXT.en[key], key);
+  for (const { month } of index.months) {
+    for (const { sector, country } of (await load(month)).stocks.values()) {
+      assert.ok(FRENCH_NAMES[sector] && FRENCH_NAMES[country], `${month}: ${sector}, ${country}`);
+    }
+  }
 });

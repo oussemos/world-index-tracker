@@ -1,26 +1,30 @@
 // Derives two things from the snapshots:
 // - site/data/index.json: who joined and left each month, which ISINs belong together,
-//   and the weight history of every stock that was ever #1
+//   how concentrated the index is, and the weight history of every company that was ever #1
 // - site/data/history/: weight and rank of every stock over time. Not committed, because
 //   every file changes with every new month.
 import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises';
 import { compare, HISTORY_FILES, historyFile, toSnapshot } from '../site/js/compare.js';
 import { buildHistories } from './history.mjs';
-import { linkIsins } from './identity.mjs';
+import { combineClasses, linkIsins } from './identity.mjs';
 import { KNOWN_LINKS } from './known-links.mjs';
 
 const DATA = new URL('../site/data/', import.meta.url);
 const files = (await readdir(new URL('snapshots/', DATA))).filter((file) => file.endsWith('.json')).sort();
 const raw = await Promise.all(files.map(async (file) => JSON.parse(await readFile(new URL(`snapshots/${file}`, DATA), 'utf8'))));
 
-const alias = linkIsins(raw.map(({ holdings }) => holdings), KNOWN_LINKS);
+const holdings = raw.map((snapshot) => snapshot.holdings);
+const alias = combineClasses(holdings, linkIsins(holdings, KNOWN_LINKS));
 const snapshots = raw.map((snapshot) => toSnapshot(snapshot, alias));
+
+const share = (stocks) => Number(stocks.reduce((sum, s) => sum + s.weight, 0).toFixed(3));
 
 const months = snapshots.map((snapshot, i) => {
   const { joined, left } = i ? compare(snapshots[i - 1], snapshot) : { joined: [], left: [] };
-  const [first] = snapshot.stocks.values();
+  const ranked = [...snapshot.stocks.values()];
   return {
-    month: files[i].replace('.json', ''), date: snapshot.date, count: snapshot.stocks.size, leader: first.id,
+    month: files[i].replace('.json', ''), date: snapshot.date, count: raw[i].holdings.length, companies: snapshot.stocks.size, leader: ranked[0].id,
+    top10: share(ranked.slice(0, 10)), us: share(ranked.filter((s) => s.country === 'United States')),
     joined: joined.map((s) => s.id), left: left.map((s) => s.id),
   };
 });
@@ -40,4 +44,4 @@ for (const [id, history] of histories) shards.get(historyFile(id))[id] = history
 await mkdir(new URL('history/', DATA), { recursive: true });
 await Promise.all([...shards].map(([file, content]) => writeFile(new URL(`history/${file}`, DATA), JSON.stringify(content))));
 
-console.log(`${months.length} months, ${histories.size} stocks, ${Object.keys(alias).length} linked ISINs, latest ${months.at(-1).date}`);
+console.log(`${months.length} months, ${histories.size} companies, ${Object.keys(alias).length} linked ISINs, latest ${months.at(-1).date}`);

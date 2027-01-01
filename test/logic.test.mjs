@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { compare, groupPeriods, netChanges, spells, toSnapshot } from '../site/js/compare.js';
-import { linkIsins } from '../scripts/identity.mjs';
+import { combineClasses, companyKey, linkIsins } from '../scripts/identity.mjs';
 import { datesToTry, monthRange, parseHoldings } from '../scripts/holdings.mjs';
 
 const row = (isin, ticker, name, weight = 1, country = 'United States') => [isin, ticker, name, 'Energy', country, weight];
@@ -54,6 +54,23 @@ test('known links are applied even to stocks held side by side, which then count
   assert.deepEqual(alias, { B: 'A' });
   const { stocks } = toSnapshot({ date: 'a', holdings }, alias);
   assert.deepEqual([...stocks.values()].map((s) => [s.id, s.weight, s.rank]), [['A', 5, 1], ['C', 4, 2]]);
+});
+
+test('share classes of one company get one id, also across a renaming', () => {
+  const holdings = [
+    [row('A1', 'GOOGL', 'GOOGLE INC CLASS A', 2), row('C1', 'GOOG', 'GOOGLE INC CLASS C')],
+    [row('A2', 'GOOGL', 'ALPHABET INC CLASS A', 2), row('C2', 'GOOG', 'ALPHABET INC CLASS C')],
+  ];
+  const alias = combineClasses(holdings, linkIsins(holdings));
+  assert.deepEqual(alias, { C1: 'A1', A2: 'A1', C2: 'A1' });
+  const { stocks } = toSnapshot({ date: 'b', holdings: holdings[1] }, alias);
+  assert.deepEqual([...stocks.values()].map((s) => [s.name, s.ticker, s.weight, s.rank]), [['ALPHABET INC', 'GOOGL, GOOG', 3, 1]]);
+});
+
+test('a group and its listed subsidiary are different companies', () => {
+  assert.notEqual(companyKey('SOFTBANK GROUP CORP'), companyKey('SOFTBANK CORP'));
+  assert.notEqual(companyKey('HEINEKEN NV'), companyKey('HEINEKEN HOLDING NV'));
+  assert.equal(companyKey('BMW PREF AG'), companyKey('BMW AG'));
 });
 
 test('month helpers', () => {

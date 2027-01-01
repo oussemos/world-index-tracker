@@ -56,3 +56,33 @@ export function linkIsins(monthlyHoldings, knownLinks = []) {
   for (const [isin, { id }] of groups) if (isin !== id) alias[isin] = id;
   return alias;
 }
+
+// What is left of a name without its legal form and share class. GROUP and HOLDING stay:
+// SoftBank Group and SoftBank Corp are two companies.
+const LEGAL_FORM = /\b(INC|CORP|CORPORATION|CO|COMPANY|LTD|LIMITED|PLC|AG|SA|NV|SE|AB|KGAA|THE)\b/g;
+const SHARE_CLASS = /\b((CLASS|SERIES|SER) [A-Z]|CLASS|SERIES|SER|PREF|NON VOTING|PAR|PS|SHS|SAVING|[ABCK])\b/g;
+
+export const companyKey = (name) =>
+  name.toUpperCase().replace(/[^A-Z0-9]+/g, ' ').replace(SHARE_CLASS, ' ').replace(LEGAL_FORM, ' ').replace(/\s+/g, ' ').trim();
+
+// Gives all share classes of a company held in the same month one id (Alphabet A and C).
+// Takes and returns the { isin: id } map of linkIsins.
+export function combineClasses(monthlyHoldings, alias) {
+  const parent = new Map();
+  const root = (id) => {
+    while (parent.has(id)) id = parent.get(id);
+    return id;
+  };
+  const isins = new Set();
+  for (const holdings of monthlyHoldings) {
+    const companies = new Map();
+    for (const [isin, , name, , country] of holdings) {
+      isins.add(isin);
+      const id = root(alias[isin] ?? isin);
+      const key = `${companyKey(name)}|${country}`;
+      if (!companies.has(key)) companies.set(key, id);
+      else if (root(companies.get(key)) !== id) parent.set(id, root(companies.get(key)));
+    }
+  }
+  return Object.fromEntries([...isins].map((isin) => [isin, root(alias[isin] ?? isin)]).filter(([isin, id]) => isin !== id));
+}

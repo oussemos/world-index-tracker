@@ -1,24 +1,13 @@
 import { h, svg, showTooltip, hideTooltip } from './dom.js';
-import { monthLabel, monthNumber, percent } from './format.js';
-import { stockLink } from './tables.js';
+import { axisPercent, monthLabel, monthNumber } from './format.js';
+import { t } from './i18n.js';
 
 const seriesColor = (i) => `var(--series-${i + 1})`;
 
-export function leaderLegend(container, { months, leaders }) {
-  container.replaceChildren(...leaders.map((leader, i) => {
-    const held = months.filter((m) => m.leader === leader.id).length;
-    return h('span', null, h('i', { class: 'swatch', style: `background:${seriesColor(i)}` }),
-      stockLink(leader.id, leader.name), ` first in ${held} of ${months.length} months`);
-  }));
-}
-
-export function leaderChart(container, { months, leaders }) {
-  lineChart(container, {
-    months, format: percent, height: 290,
-    label: 'Index weight over time of each stock that has been number one',
-    series: leaders.map(({ name, weights }) => ({ name, values: weights })),
-    band: months.map((m) => leaders.findIndex((l) => l.id === m.leader)),
-  });
+// One entry per line: its color, a name or link, and a remark.
+export function legend(container, entries) {
+  container.replaceChildren(...entries.map(([name, remark], i) =>
+    h('span', null, h('i', { class: 'swatch', style: `background:${seriesColor(i)}` }), name, h('span', { class: 'muted' }, remark))));
 }
 
 // Round axis values covering low to high.
@@ -42,7 +31,7 @@ export function lineChart(container, { months, series, format, label, height = 2
   let scale = isRank ? ticks(Math.min(...known), Math.max(...known), true) : ticks(0, Math.max(...known));
   if (isRank && scale[0] < 1) scale[0] = 1;
   if (scale.length === 1) scale = [scale[0], scale[0] + 1];
-  const box = { left: 46, right: width - 8, top: 10, bottom: height - (band ? 58 : 32) };
+  const box = { left: 50, right: width - 8, top: 10, bottom: height - (band ? 58 : 32) };
   const start = monthNumber(months[0].month);
   const step = (box.right - box.left) / (monthNumber(months.at(-1).month) - start + 1);
   const x = (i) => box.left + (monthNumber(months[i].month) - start + 0.5) * step;
@@ -54,7 +43,7 @@ export function lineChart(container, { months, series, format, label, height = 2
   for (const value of scale) {
     root.append(
       svg('line', { class: y(value) === box.bottom ? 'axis' : 'grid', x1: box.left, x2: box.right, y1: y(value), y2: y(value) }),
-      svg('text', { x: box.left - 6, y: y(value) + 4, 'text-anchor': 'end' }, isRank ? format(value) : `${value}%`));
+      svg('text', { x: box.left - 6, y: y(value) + 4, 'text-anchor': 'end' }, isRank ? format(value) : axisPercent(value)));
   }
   series.forEach(({ values }, s) => {
     let d = '';
@@ -83,7 +72,7 @@ export function lineChart(container, { months, series, format, label, height = 2
       .filter(({ value }) => value !== null)
       .sort((a, b) => b.value - a.value)
       .map(({ name, s, value }) => h('p', null, h('i', { style: `background:${seriesColor(s)}` }), h('b', null, format(value)), name));
-    showTooltip(event, h('div', { class: 'muted' }, monthLabel(months[i].month)), ...(rows.length ? rows : [h('p', null, 'Not in the index')]));
+    showTooltip(event, h('div', { class: 'muted' }, monthLabel(months[i].month)), ...(rows.length ? rows : [h('p', null, t('notInIndex'))]));
   });
   root.addEventListener('pointerleave', () => { cursor.setAttribute('visibility', 'hidden'); hideTooltip(); });
   container.replaceChildren(root);
@@ -124,8 +113,8 @@ export function changesChart(container, periods, { unit, selected, label, onSele
       class: `bar-group${isSelected ? ' selected' : ''}`,
       onclick: () => onSelect(p),
       onpointermove: (event) => showTooltip(event, h('div', { class: 'muted' }, label(p)),
-        h('p', null, h('i', { style: 'background:var(--joined)' }), h('b', null, String(p.joined)), 'joined'),
-        h('p', null, h('i', { style: 'background:var(--left)' }), h('b', null, String(p.left)), 'left')),
+        h('p', null, h('i', { style: 'background:var(--joined)' }), h('b', null, String(p.joined)), t('joinedCount')),
+        h('p', null, h('i', { style: 'background:var(--left)' }), h('b', null, String(p.left)), t('leftCount'))),
       onpointerleave: hideTooltip,
     },
     svg('rect', { class: 'hit', x: axis + i * column, y: 0, width: column, height: height - 22 }),

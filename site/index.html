@@ -4,17 +4,33 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>World Index Tracker</title>
-<meta name="description" content="Which stocks are in the MSCI World index, which is the largest, and who joined or left.">
+<meta name="description" content="Which companies are in the MSCI World index, which is the largest, and who joined or left.">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><rect x='2' y='2' width='5' height='6' rx='1' fill='%23257de0'/><rect x='9' y='8' width='5' height='6' rx='1' fill='%23ec4647'/></svg>">
+<script>
+  // Before the first paint, so the page does not flash in the other theme.
+  try { const theme = localStorage.getItem('theme'); if (theme) document.documentElement.dataset.theme = theme; } catch {}
+</script>
 <link rel="stylesheet" href="styles.css">
-<link rel="modulepreload" href="js/compare.js">
 <script type="module" src="js/app.js"></script>
 </head>
+<!-- js/app.js fills every element with data-t from js/i18n.js. -->
 <body>
 <main>
   <header class="top">
-    <h1>World Index Tracker</h1>
-    <p id="as-of" class="muted"></p>
+    <div>
+      <h1>World Index Tracker</h1>
+      <p id="as-of" class="muted"></p>
+    </div>
+    <div class="settings">
+      <div id="language" class="toggle" role="group" data-t-label="language">
+        <button type="button" data-value="en" lang="en" aria-label="English">EN</button>
+        <button type="button" data-value="fr" lang="fr" aria-label="Français">FR</button>
+      </div>
+      <div id="theme" class="toggle" role="group" data-t-label="theme">
+        <button type="button" data-value="light" data-t="light"></button>
+        <button type="button" data-value="dark" data-t="dark"></button>
+      </div>
+    </div>
   </header>
 
   <p id="error" class="error" role="alert" hidden></p>
@@ -22,52 +38,59 @@
   <div id="stock" class="view" hidden></div>
 
   <div id="overview" class="view">
-  <section id="hero" class="hero" aria-label="Largest stock today"></section>
+    <section id="hero" class="hero" data-t-label="heroLabel"></section>
 
-  <section class="card">
-    <h2>Who has been number one</h2>
-    <p class="muted">Index weight of every stock that has led the index since December 2014. The band shows the leader each month.</p>
-    <div id="leader-legend" class="legend"></div>
-    <div id="leader-chart" class="chart"></div>
-  </section>
+    <section class="card">
+      <h2 data-t="leadersTitle"></h2>
+      <p class="muted" data-t="leadersText"></p>
+      <div id="leader-legend" class="legend"></div>
+      <div id="leader-chart" class="chart"></div>
+    </section>
 
-  <form id="period" class="period" aria-label="Period to compare">
-    <label>From <select id="from"></select></label>
-    <label>To <select id="to"></select></label>
-    <div id="presets" class="presets"></div>
-  </form>
+    <section class="card">
+      <h2 data-t="concentrationTitle"></h2>
+      <p class="muted" data-t="concentrationText"></p>
+      <div id="concentration-legend" class="legend"></div>
+      <div id="concentration-chart" class="chart"></div>
+    </section>
 
-  <section class="card">
-    <div class="card-head">
-      <h2>Joined and left</h2>
-      <div id="unit" class="toggle" role="group" aria-label="Group by">
-        <button type="button" data-value="year">By year</button>
-        <button type="button" data-value="month">By month</button>
+    <form id="period" class="period" data-t-label="period">
+      <label><span data-t="from"></span> <select id="from"></select></label>
+      <label><span data-t="to"></span> <select id="to"></select></label>
+      <div id="presets" class="presets"></div>
+    </form>
+
+    <section class="card">
+      <div class="card-head">
+        <h2 data-t="changesTitle"></h2>
+        <div id="unit" class="toggle" role="group" data-t-label="groupBy">
+          <button type="button" data-value="year" data-t="byYear"></button>
+          <button type="button" data-value="month" data-t="byMonth"></button>
+        </div>
       </div>
-    </div>
-    <p class="muted">Select a bar to compare that period. MSCI reviews the index in February, May, August and November, so most changes fall there.</p>
-    <div class="legend">
-      <span><i class="swatch joined"></i>Joined</span>
-      <span><i class="swatch left"></i>Left</span>
-    </div>
-    <div id="changes-chart" class="chart scroll" tabindex="0" role="group" aria-label="Stocks joined and left per period. Use the left and right arrow keys to select a period."></div>
-  </section>
+      <p class="muted" data-t="changesText"></p>
+      <div class="legend">
+        <span><i class="swatch joined"></i><span data-t="joined"></span></span>
+        <span><i class="swatch left"></i><span data-t="left"></span></span>
+      </div>
+      <div id="changes-chart" class="chart scroll" tabindex="0" role="group" data-t-label="changesLabel"></div>
+    </section>
 
-  <div id="comparison" aria-live="polite"></div>
+    <div id="comparison" aria-live="polite"></div>
 
-  <section class="card">
-    <div class="card-head">
-      <h2 id="list-title">All stocks</h2>
-      <input id="search" type="search" placeholder="Name, ticker, sector or country" aria-label="Search stocks">
-    </div>
-    <div id="list"></div>
-  </section>
-
+    <section class="card">
+      <div class="card-head">
+        <h2 id="list-title"></h2>
+        <input id="search" type="search" data-t-label="searchLabel" data-t-placeholder="search">
+      </div>
+      <div id="list"></div>
+    </section>
   </div>
 
   <footer class="muted">
-    <p>Source: month-end holdings of the iShares Core MSCI World UCITS ETF (SWDA / EUNL), which tracks the index by holding nearly all of its stocks. It is a close stand-in for the official MSCI list, not the list itself: a few small stocks can be missing or move a little early or late, more so before mid-2017.</p>
-    <p>iShares has no holdings for January to June 2017, so those changes are counted in July 2017. New ISINs after a share split, renaming or change of legal seat are treated as the same stock. Not affiliated with MSCI or BlackRock, and not investment advice.</p>
+    <p data-t="source"></p>
+    <p data-t="method"></p>
+    <p data-t="disclaimer"></p>
   </footer>
 </main>
 <div id="tooltip" class="tooltip" hidden></div>

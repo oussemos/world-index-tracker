@@ -1,17 +1,29 @@
 // Pure comparison logic, shared by the page, the build script and the tests.
-// A snapshot is a Map of id -> { id, rank, ticker, name, sector, country, weight }.
+// A snapshot holds companies: a Map of id -> { id, rank, ticker, name, sector, country, weight, classes }.
+// `classes` lists the company's shares in the index, heaviest first. Most have one.
+
+// "ALPHABET CLASS A" -> "ALPHABET", for companies whose share classes are combined.
+const withoutClass = (name) =>
+  name.replace(/[ -]+((CLASS|SERIES|SER)( [A-Z])?|[ABCKR])$|\b(NON-VOTING |PS )?(PREF|PAR)\b|\b(CLASS|SERIES) [A-Z]\b/g, ' ').replace(/\s+/g, ' ').trim();
 
 export function toSnapshot({ date, holdings }, alias = {}) {
   const stocks = new Map();
   for (const [isin, ticker, name, sector, country, weight] of holdings) {
     const id = alias[isin] ?? isin;
-    // Two listings of one stock count once, with their weights added up.
-    if (stocks.has(id)) stocks.get(id).weight += weight;
-    else stocks.set(id, {
-      id, isin, ticker, name, country, weight,
-      // The sector was widened and renamed in 2018.
-      sector: sector === 'Telecommunications' ? 'Communication' : sector,
-    });
+    if (!stocks.has(id)) {
+      stocks.set(id, {
+        id, name, country, weight: 0, classes: [],
+        // The sector was widened and renamed in 2018.
+        sector: sector === 'Telecommunications' ? 'Communication' : sector,
+      });
+    }
+    const stock = stocks.get(id);
+    stock.weight += weight;
+    stock.classes.push({ isin, ticker, name, weight });
+  }
+  for (const stock of stocks.values()) {
+    stock.ticker = stock.classes.map((c) => c.ticker).filter(Boolean).join(', ');
+    if (stock.classes.length > 1) stock.name = withoutClass(stock.name);
   }
   const ranked = [...stocks.values()].sort(byWeight);
   ranked.forEach((stock, i) => { stock.rank = i + 1; });
