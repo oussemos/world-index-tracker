@@ -64,3 +64,22 @@ export function weightsBy(snapshot, field) {
   }
   return weights;
 }
+
+// Histories are spread over a fixed number of files, so opening one stock loads little.
+export const HISTORY_FILES = 64;
+export function historyFile(id) {
+  let hash = 0;
+  for (const char of id) hash = (hash * 31 + char.charCodeAt(0)) % 65521;
+  return `${hash % HISTORY_FILES}.json`;
+}
+
+// The spells a stock spent in the index, as indexes of its first and last month.
+export function spells(values) {
+  const found = [];
+  values.forEach((value, i) => {
+    if (value === null) return;
+    if (i > 0 && values[i - 1] !== null) found.at(-1).last = i;
+    else found.push({ first: i, last: i });
+  });
+  return found;
+}

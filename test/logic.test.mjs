@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { compare, groupPeriods, netChanges, toSnapshot } from '../site/js/compare.js';
+import { compare, groupPeriods, netChanges, spells, toSnapshot } from '../site/js/compare.js';
 import { linkIsins } from '../scripts/identity.mjs';
 import { datesToTry, monthRange, parseHoldings } from '../scripts/holdings.mjs';
 
@@ -17,6 +17,11 @@ test('compare reports joiners, leavers and weight changes', () => {
 
 test('a stock that joins and leaves within a period cancels out', () => {
   assert.deepEqual(netChanges([{ joined: ['X', 'Y'], left: ['Z'] }, { joined: ['Z'], left: ['X'] }]), { joined: 1, left: 0 });
+});
+
+test('spells lists every stay in the index', () => {
+  assert.deepEqual(spells([1, 2, null, 3, null, null, 4, 5]), [{ first: 0, last: 1 }, { first: 3, last: 3 }, { first: 6, last: 7 }]);
+  assert.deepEqual(spells([null]), []);
 });
 
 test('a year compares with the last month of the year before', () => {

@@ -1,7 +1,9 @@
-import { compare, groupPeriods, toSnapshot, weightsBy } from './compare.js';
+import { compare, groupPeriods, historyFile, toSnapshot, weightsBy } from './compare.js';
 import { changesChart, leaderChart, leaderLegend } from './charts.js';
-import { h } from './dom.js';
-import { count, dayLabel, monthLabel, monthNumber, percent, points } from './format.js';
+import { h, hideTooltip } from './dom.js';
+import { count, dayLabel, monthLabel, monthNumber, percent } from './format.js';
+import { renderStock } from './stock.js';
+import { change, num, stockCell, stockLink, table } from './tables.js';
 
 const $ = (id) => document.getElementById(id);
 const LIST_SIZE = 50;
@@ -118,16 +120,6 @@ function moveSelection(event) {
 
 // --- tables ---
 
-const stockCell = (stock, detail) => h('td', { class: 'stock' }, stock.name, h('small', null, [stock.ticker, detail].filter(Boolean).join(' · ')));
-const num = (...content) => h('td', { class: 'num' }, ...content);
-const change = (value) => num(h('span', { class: value > 0 ? 'up' : value < 0 ? 'down' : null }, points(value)));
-
-function table(headings, rows) {
-  return h('div', { class: 'table' }, h('table', null,
-    h('thead', null, h('tr', null, headings.map(([label, kind]) => h('th', { class: kind, scope: 'col' }, label)))),
-    h('tbody', null, rows)));
-}
-
 function expandable(key, items, size, draw, rerender) {
   const shown = state.expanded.has(key) ? items : items.slice(0, size);
   const more = items.length > shown.length
@@ -164,10 +156,10 @@ function topTenCard() {
         old ? change(s.weight - old.weight) : num('new'));
     })),
     dropped.length
-      ? h('p', { class: 'muted more' }, 'No longer in the top 10: ', dropped.map((s) => {
+      ? h('p', { class: 'muted more' }, 'No longer in the top 10: ', dropped.map((s, i) => {
         const now = after.stocks.get(s.id);
-        return `${s.name} (${s.rank} → ${now ? now.rank : 'left the index'})`;
-      }).join(', '))
+        return [i ? ', ' : '', stockLink(s.id, s.name), ` (${s.rank} → ${now ? now.rank : 'left the index'})`];
+      }).flat())
       : null);
 }
 
@@ -233,6 +225,59 @@ function renderList() {
 
 // --- page ---
 
+const TITLE = document.title;
+let stockPage = null; // the stock on screen, if any
+let overviewScroll = 0;
+
+function drawOverviewCharts() {
+  leaderChart($('leader-chart'), index);
+  if (state.from) renderPeriod();
+}
+
+// "#stock=ISIN" opens a stock, anything else the overview. Charts need a visible container
+// to measure, so they are drawn after switching.
+async function route() {
+  hideTooltip();
+  const isin = location.hash.match(/^#stock=(\w+)$/)?.[1];
+  if (isin) return showStock(index.alias[isin] ?? isin);
+
+  const wasStock = $('overview').hidden;
+  stockPage = null;
+  $('stock').hidden = true;
+  $('overview').hidden = false;
+  document.title = TITLE;
+  const { from, to } = readHash();
+  const isLoaded = view && state.from === from && state.to === to;
+  drawOverviewCharts();
+  if (wasStock) scrollTo(0, overviewScroll);
+  if (!isLoaded) await setPeriod(from, to);
+}
+
+async function showStock(id) {
+  if (!$('overview').hidden) overviewScroll = scrollY;
+  try {
+    const stock = (await getJson(`data/history/${historyFile(id)}`))[id];
+    const wanted = location.hash.slice('#stock='.length);
+    if ((index.alias[wanted] ?? wanted) !== id) return; // another page was opened meanwhile
+    $('overview').hidden = true;
+    $('stock').hidden = false;
+    $('error').hidden = true;
+    const backHref = state.from ? `#${state.from}..${state.to}` : '#';
+    if (!stock) {
+      stockPage = null;
+      document.title = TITLE;
+      $('stock').replaceChildren(h('p', null, 'No stock with this ISIN has been in the index since December 2014. ', h('a', { href: backHref }, 'Back to the index')));
+      return;
+    }
+    stockPage = renderStock($('stock'), { months, stock, backHref });
+    document.title = `${stock.name} – ${TITLE}`;
+    scrollTo(0, 0);
+    stockPage.title.focus({ preventScroll: true });
+  } catch (error) {
+    showError(error);
+  }
+}
+
 async function renderHero() {
   const latest = months.at(-1);
   const snapshot = await loadSnapshot(latest.month);
@@ -243,13 +288,14 @@ async function renderHero() {
   $('hero').replaceChildren(
     h('div', null,
       h('p', { class: 'muted' }, 'Number one in the index'),
-      h('p', { class: 'name' }, first.name),
+      h('p', { class: 'name' }, stockLink(first.id, first.name)),
       h('p', { class: 'weight' }, `${percent(first.weight)} of the index`),
       h('p', { class: 'muted' }, `First since ${monthLabel(months[lastOther + 1].month)}`, previous ? `, when it overtook ${previous.name}` : '')),
-    h('ol', { start: 2 }, others.map((s) => h('li', null, h('span', { class: 'muted' }, String(s.rank)), s.name, h('span', { class: 'num' }, percent(s.weight))))));
+    h('ol', { start: 2 }, others.map((s) => h('li', null, h('span', { class: 'muted' }, String(s.rank)), stockLink(s.id, s.name), h('span', { class: 'num' }, percent(s.weight))))));
 }
 
 function wire() {
+  history.scrollRestoration = 'manual'; // route() restores the overview's position itself
   const options = () => months.map((m) => h('option', { value: m.month }, monthLabel(m.month))).reverse();
   $('from').append(...options());
   $('to').append(...options());
@@ -266,13 +312,13 @@ function wire() {
     state.expanded.delete('list');
     renderList();
   });
-  addEventListener('hashchange', () => { const { from, to } = readHash(); setPeriod(from, to); });
+  addEventListener('hashchange', route);
   let width = innerWidth;
   addEventListener('resize', () => {
     if (innerWidth === width) return;
     width = innerWidth;
-    leaderChart($('leader-chart'), index);
-    renderPeriod();
+    if (stockPage) stockPage.draw();
+    else drawOverviewCharts();
   });
 }
 
@@ -281,9 +327,7 @@ try {
   months = index.months;
   wire();
   leaderLegend($('leader-legend'), index);
-  leaderChart($('leader-chart'), index);
-  const { from, to } = readHash();
-  await Promise.all([renderHero(), setPeriod(from, to)]);
+  await Promise.all([renderHero(), route()]);
 } catch (error) {
   showError(error);
 }

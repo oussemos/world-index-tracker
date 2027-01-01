@@ -1,6 +1,6 @@
 # World Index Tracker
 
-Tracks which stocks are in the MSCI World index: the number one, who joined, who left, and how any two months compare. Monthly data since December 2014.
+Tracks which stocks are in the MSCI World index: the number one, who joined, who left, and how any two months compare, and the history of each stock. Monthly data since December 2014.
 
 ## Run it locally
 
@@ -40,6 +40,6 @@ MSCI does not publish free historical constituent lists. This uses the daily hol
 | Path | Content |
 |---|---|
 | `scripts/fetch.mjs` | Downloads holdings into `site/data/snapshots/YYYY-MM.json` |
-| `scripts/build.mjs` | Derives `site/data/index.json` from the snapshots |
+| `scripts/build.mjs` | Derives `site/data/index.json` and the per-stock files in `site/data/history/` from the snapshots. The latter are not committed |
 | `site/` | The website: plain HTML, CSS and JavaScript, no build step |
 | `test/` | Tests for the logic and for the stored data |

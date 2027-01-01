@@ -1,7 +1,11 @@
-// Derives site/data/index.json from the snapshots: who joined and left each month,
-// which ISINs belong together, and the weight history of every stock that was ever #1.
-import { readdir, readFile, writeFile } from 'node:fs/promises';
-import { compare, toSnapshot } from '../site/js/compare.js';
+// Derives two things from the snapshots:
+// - site/data/index.json: who joined and left each month, which ISINs belong together,
+//   and the weight history of every stock that was ever #1
+// - site/data/history/: weight and rank of every stock over time. Not committed, because
+//   every file changes with every new month.
+import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises';
+import { compare, HISTORY_FILES, historyFile, toSnapshot } from '../site/js/compare.js';
+import { buildHistories } from './history.mjs';
 import { linkIsins } from './identity.mjs';
 import { KNOWN_LINKS } from './known-links.mjs';
 
@@ -30,4 +34,10 @@ const leaders = [...new Set(months.map((m) => m.leader))].map((id) => ({
 const list = (rows) => `[\n${rows.map((row) => JSON.stringify(row)).join(',\n')}\n]`;
 await writeFile(new URL('index.json', DATA),
   `{"months":${list(months)},\n"leaders":${list(leaders)},\n"alias":${JSON.stringify(alias)}}\n`);
-console.log(`${months.length} months, ${Object.keys(alias).length} linked ISINs, latest ${months.at(-1).date}`);
+const histories = buildHistories(snapshots);
+const shards = new Map(Array.from({ length: HISTORY_FILES }, (_, i) => [`${i}.json`, {}]));
+for (const [id, history] of histories) shards.get(historyFile(id))[id] = history;
+await mkdir(new URL('history/', DATA), { recursive: true });
+await Promise.all([...shards].map(([file, content]) => writeFile(new URL(`history/${file}`, DATA), JSON.stringify(content))));
+
+console.log(`${months.length} months, ${histories.size} stocks, ${Object.keys(alias).length} linked ISINs, latest ${months.at(-1).date}`);

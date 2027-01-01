@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { KNOWN_LINKS } from '../scripts/known-links.mjs';
-import { compare, groupPeriods, toSnapshot } from '../site/js/compare.js';
+import { compare, groupPeriods, HISTORY_FILES, historyFile, toSnapshot } from '../site/js/compare.js';
 
 const read = async (path) => JSON.parse(await readFile(new URL(`../site/data/${path}`, import.meta.url), 'utf8'));
 const index = await read('index.json');
@@ -38,6 +38,20 @@ test('yearly bars match a direct comparison of their snapshots', async () => {
   for (const { key, from, to, joined, left } of groupPeriods(index.months, 'year')) {
     const direct = compare(await load(from), await load(to));
     assert.deepEqual([direct.joined.length, direct.left.length], [joined, left], key);
+  }
+});
+
+test('stock histories hold exactly what the snapshots hold', async () => {
+  const files = await Promise.all(Array.from({ length: HISTORY_FILES }, (_, i) => read(`history/${i}.json`)));
+  files.forEach((file, i) => Object.keys(file).forEach((id) => assert.equal(historyFile(id), `${i}.json`)));
+  const histories = Object.entries(Object.assign({}, ...files));
+  for (const [m, { month, count }] of index.months.entries()) {
+    const { stocks } = await load(month);
+    const held = histories.filter(([, history]) => history.weights[m] !== null);
+    assert.equal(held.length, count, month);
+    for (const [id, { weights, ranks }] of held) {
+      assert.ok(Math.abs(weights[m] - stocks.get(id).weight) < 1e-5 && ranks[m] === stocks.get(id).rank, `${month} ${id}`);
+    }
   }
 });
 

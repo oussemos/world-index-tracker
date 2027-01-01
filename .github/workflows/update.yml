@@ -33,7 +33,7 @@ jobs:
         if: github.event_name != 'push'
         run: npm run update
 
-      - name: Test code and data
+      - name: Build and test
         run: npm test
 
       - name: Commit new data
