@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MSCI World constituents</title>
+<meta name="description" content="Which stocks are in the MSCI World index, which is the largest, and who joined or left.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><rect x='2' y='2' width='5' height='6' rx='1' fill='%23257de0'/><rect x='9' y='8' width='5' height='6' rx='1' fill='%23ec4647'/></svg>">
+<link rel="stylesheet" href="styles.css">
+<link rel="modulepreload" href="js/compare.js">
+<script type="module" src="js/app.js"></script>
+</head>
+<body>
+<main>
+  <header class="top">
+    <h1>MSCI World constituents</h1>
+    <p id="as-of" class="muted"></p>
+  </header>
+
+  <p id="error" class="error" role="alert" hidden></p>
+
+  <section id="hero" class="hero" aria-label="Largest stock today"></section>
+
+  <section class="card">
+    <h2>Who has been number one</h2>
+    <p class="muted">Index weight of every stock that has led the index since December 2014. The band shows the leader each month.</p>
+    <div id="leader-legend" class="legend"></div>
+    <div id="leader-chart" class="chart"></div>
+  </section>
+
+  <form id="period" class="period" aria-label="Period to compare">
+    <label>From <select id="from"></select></label>
+    <label>To <select id="to"></select></label>
+    <div id="presets" class="presets"></div>
+  </form>
+
+  <section class="card">
+    <div class="card-head">
+      <h2>Joined and left</h2>
+      <div id="unit" class="toggle" role="group" aria-label="Group by">
+        <button type="button" data-value="year">By year</button>
+        <button type="button" data-value="month">By month</button>
+      </div>
+    </div>
+    <p class="muted">Select a bar to compare that period. MSCI reviews the index in February, May, August and November, so most changes fall there.</p>
+    <div class="legend">
+      <span><i class="swatch joined"></i>Joined</span>
+      <span><i class="swatch left"></i>Left</span>
+    </div>
+    <div id="changes-chart" class="chart scroll" tabindex="0" role="group" aria-label="Stocks joined and left per period. Use the left and right arrow keys to select a period."></div>
+  </section>
+
+  <div id="comparison" aria-live="polite"></div>
+
+  <section class="card">
+    <div class="card-head">
+      <h2 id="list-title">All stocks</h2>
+      <input id="search" type="search" placeholder="Name, ticker, sector or country" aria-label="Search stocks">
+    </div>
+    <div id="list"></div>
+  </section>
+
+  <footer class="muted">
+    <p>Source: month-end holdings of the iShares Core MSCI World UCITS ETF (SWDA / EUNL), which tracks the index by holding nearly all of its stocks. It is a close stand-in for the official MSCI list, not the list itself: a few small stocks can be missing or move a little early or late, more so before mid-2017.</p>
+    <p>iShares has no holdings for January to June 2017, so those changes are counted in July 2017. New ISINs after a share split, renaming or change of legal seat are treated as the same stock. Not affiliated with MSCI or BlackRock, and not investment advice.</p>
+  </footer>
+</main>
+<div id="tooltip" class="tooltip" hidden></div>
+</body>
+</html>

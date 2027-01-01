@@ -1,0 +1,53 @@
+name: Update data and publish site
+
+on:
+  schedule:
+    - cron: '17 6 * * 2' # Tuesdays 06:17 UTC; a run without new data commits nothing
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: update
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Fetch new holdings
+        if: github.event_name != 'push'
+        run: npm run update
+
+      - name: Test code and data
+        run: npm test
+
+      - name: Commit new data
+        if: github.event_name != 'push'
+        run: |
+          git add site/data
+          git diff --cached --quiet && exit 0
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m "Update holdings to $(node -p 'require("./site/data/index.json").months.at(-1).date')"
+          git push
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - id: deploy
+        uses: actions/deploy-pages@v4
