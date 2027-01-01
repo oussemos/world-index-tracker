@@ -10,9 +10,8 @@ export const TEXT = {
   en: {
     asOf: (stocks, companies, date) => `MSCI World: ${stocks} stocks from ${companies} companies on ${date}`,
     language: 'Language',
-    theme: 'Theme',
-    light: 'White',
-    dark: 'Black',
+    toLight: 'Switch to the white theme',
+    toDark: 'Switch to the black theme',
     loadError: (reason) => `The index data could not be loaded (${reason}). Reload the page to try again.`,
 
     heroLabel: 'Largest company today',
@@ -110,9 +109,8 @@ export const TEXT = {
   fr: {
     asOf: (stocks, companies, date) => `MSCI World : ${stocks} actions de ${companies} entreprises au ${date}`,
     language: 'Langue',
-    theme: 'Thème',
-    light: 'Blanc',
-    dark: 'Noir',
+    toLight: 'Passer au thème blanc',
+    toDark: 'Passer au thème noir',
     loadError: (reason) => `Impossible de charger les données de l’indice (${reason}). Rechargez la page pour réessayer.`,
 
     heroLabel: 'Première entreprise aujourd’hui',

@@ -311,6 +311,16 @@ function drawStock() {
   if (!openStock) $('stock').replaceChildren(h('p', null, t('unknownStock'), h('a', { href: backHref }, t('back'))));
 }
 
+// Shows the theme a click switches to: a moon on white, a sun on black.
+function renderThemeButton() {
+  const isDark = getTheme() === 'dark';
+  const label = t(isDark ? 'toLight' : 'toDark');
+  $('theme').querySelector('.moon').toggleAttribute('hidden', isDark);
+  $('theme').querySelector('.sun').toggleAttribute('hidden', !isDark);
+  $('theme').setAttribute('aria-label', label);
+  $('theme').title = label;
+}
+
 // Everything whose text depends on the language.
 function renderTexts() {
   document.documentElement.lang = getLanguage();
@@ -318,7 +328,7 @@ function renderTexts() {
   for (const el of document.querySelectorAll('[data-t-label]')) el.setAttribute('aria-label', t(el.dataset.tLabel));
   for (const el of document.querySelectorAll('[data-t-placeholder]')) el.placeholder = t(el.dataset.tPlaceholder);
   press($('language'), getLanguage());
-  press($('theme'), getTheme());
+  renderThemeButton();
   if (!latest) return;
 
   const last = months.at(-1);
@@ -366,12 +376,11 @@ function wire() {
   });
 }
 
-$('theme').addEventListener('click', (event) => {
-  if (!event.target.dataset.value) return;
-  setTheme(event.target.dataset.value);
-  press($('theme'), getTheme());
+$('theme').addEventListener('click', () => {
+  setTheme(getTheme() === 'dark' ? 'light' : 'dark');
+  renderThemeButton();
 });
-onSystemThemeChange(() => press($('theme'), getTheme()));
+onSystemThemeChange(renderThemeButton);
 
 detectLanguage();
 renderTexts();
