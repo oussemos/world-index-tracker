@@ -46,6 +46,9 @@ jobs:
           git commit -m "Update holdings to $(node -p 'require("./site/data/index.json").months.at(-1).date')"
           git push
 
+      - name: Give changed files a new address
+        run: node scripts/stamp.mjs site # after the commit: the repository keeps the plain page
+
       - uses: actions/upload-pages-artifact@v5
         with:
           path: site

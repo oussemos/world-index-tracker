@@ -1,7 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
 import { compare, groupPeriods, netChanges, spells, toSnapshot } from '../site/js/compare.js';
 import { combineClasses, companyKey, linkIsins } from '../scripts/identity.mjs';
+import { stampPage } from '../scripts/stamp.mjs';
 import { datesToTry, monthRange, parseHoldings } from '../scripts/holdings.mjs';
 
 const row = (isin, ticker, name, weight = 1, country = 'United States') => [isin, ticker, name, 'Energy', country, weight];
@@ -95,4 +97,13 @@ test('parseHoldings keeps equities, heaviest first, and rejects bad responses', 
   assert.equal(parseHoldings(response(20261230, 0), '2026-12-30'), null);
   assert.equal(parseHoldings(response(20261229, 1000), '2026-12-30'), null, 'data of another day');
   assert.throws(() => parseHoldings(response(20261230, 50), '2026-12-30'), /only 49 stocks/);
+});
+
+test('stamping gives the stylesheet and every script a versioned address', async () => {
+  const html = await readFile(new URL('../site/index.html', import.meta.url), 'utf8');
+  const page = stampPage(html, { 'styles.css': 'a', 'js/app.js': 'b', 'js/dom.js': 'c' });
+  assert.ok(page.includes('href="styles.css?v=a"') && page.includes('src="js/app.js?v=b"'));
+  assert.ok(page.includes('"./js/dom.js":"./js/dom.js?v=c"'));
+  assert.ok(page.indexOf('importmap') < page.indexOf('type="module"'), 'the import map must come first');
+  assert.throws(() => stampPage(page, { 'styles.css': 'a', 'js/app.js': 'b' }), /exactly one/);
 });

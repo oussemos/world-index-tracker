@@ -42,6 +42,7 @@ MSCI does not publish free historical constituent lists. This uses the daily hol
 |---|---|
 | `scripts/fetch.mjs` | Downloads holdings into `site/data/snapshots/YYYY-MM.json` |
 | `scripts/build.mjs` | Derives `site/data/index.json` and the per-stock files in `site/data/history/` from the snapshots. The latter are not committed |
+| `scripts/stamp.mjs` | Before publishing, gives changed styles and scripts a new address so browsers never mix versions |
 | `site/` | The website: plain HTML, CSS and JavaScript, no build step |
 | `site/js/i18n.js` | All text in both languages. A test fails if a translation is missing |
 | `test/` | Tests for the logic and for the stored data |
