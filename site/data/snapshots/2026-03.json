@@ -365,6 +365,7 @@
 ["US28176E1082","EW","EDWARDS LIFESCIENCES CORP","Health Care","United States",0.05661],
 ["US3453708600","F","FORD MOTOR CO","Consumer Discretionary","United States",0.0566],
 ["US5010441013","KR","KROGER","Consumer Staples","United States",0.05644],
+["GB00BD6K4575","CPG","COMPASS GROUP PLC","Consumer Discretionary","United Kingdom",0.05621],
 ["NL0011794037","AD","KONINKLIJKE AHOLD DELHAIZE NV","Consumer Staples","Netherlands",0.05604],
 ["GB00BMX86B70","HLN","HALEON PLC","Health Care","United Kingdom",0.05595],
 ["NL0010832176","ARGX","ARGENX","Health Care","Belgium",0.05595],
@@ -1296,7 +1297,6 @@
 ["DK0063855168","ROCK B","ROCKWOOL CLASS B","Industrials","Denmark",0.00312],
 ["JP3336560002","2587","SUNTORY BEVERAGE & FOOD LTD","Consumer Staples","Japan",0.00309],
 ["ES0171996087","GRF","GRIFOLS SA CLASS A","Health Care","Spain",0.00308],
-["USM26CNT0697","","CYBERARK SOFTWARE CONTRA","Information Technology","Israel",0.00288],
 ["JP3429800000","9202","ANA HOLDINGS INC","Industrials","Japan",0.00253],
 ["HK0004000045","4","WHARF (HOLDINGS) LTD","Real Estate","Hong Kong",0.00249],
 ["JP3689500001","4716","ORACLE JAPAN CORP","Information Technology","Japan",0.00236],
@@ -1304,6 +1304,5 @@
 ["GB00BM8Q5M07","JD.","JD SPORTS FASHION PLC","Consumer Discretionary","United Kingdom",0.00202],
 ["ES0173093024","RED","REDEIA CORPORACION SA","Utilities","Spain",0.00194],
 ["JP3399310006","3092","ZOZO INC","Consumer Discretionary","Japan",0.00169],
-["JP3705200008","9201","JAPAN AIRLINES LTD","Industrials","Japan",0.00061],
-["SGXZ38452744","2643373D","CAPITALAND ASCENDAS REIT DUMMY","Real Estate","Singapore",0.00001]
+["JP3705200008","9201","JAPAN AIRLINES LTD","Industrials","Japan",0.00061]
 ]}

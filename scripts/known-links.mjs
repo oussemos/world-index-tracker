@@ -1,6 +1,8 @@
-// Stocks that kept going under a new ISIN, name and ticker, which identity.mjs cannot detect.
-// Reviewed by hand: renamings, new holding companies, changed share lines and shares tendered
-// in a takeover. Mergers into another company and spin-offs are left out on purpose.
+// Stocks that kept going under a new ISIN, name and ticker, which identity.mjs cannot detect,
+// or whose old ticker went to another company. renames.mjs suggests new ones.
+// Reviewed by hand: renamings, new holding companies, companies that took a new name in a
+// merger, changed share lines and shares tendered in a takeover. Companies absorbed by another
+// one and spin-offs are left out on purpose.
 // To add one: [old ISIN, new ISIN].
 export const KNOWN_LINKS = [
   ['US6643971061', 'US30040W1080'], // Northeast Utilities -> Eversource
@@ -41,4 +43,42 @@ export const KNOWN_LINKS = [
   ['GB0000536739', 'US8669661048'], // Ashtead -> Sunbelt Rentals
   ['US8816242098', 'IL0006290147'], // Teva, US and Israeli listing
   ['DE000A2E4K43', 'DE000A41YH12'], // Delivery Hero, tendered shares
+  ['GB00B03MLX29', 'GB00BP6MXD84'], // Royal Dutch Shell -> Shell
+  ['AU000000LEI5', 'AU000000CIM7'], // Leighton -> CIMIC
+  ['US50076Q1067', 'US5007541064'], // Kraft Foods -> Kraft Heinz
+  ['US02917T1043', 'US92339V1008'], // American Realty Capital Properties -> VEREIT
+  ['US29266R1086', 'US28035Q1022'], // Energizer Holdings -> Edgewell
+  ['US42217K1060', 'US95040Q1040'], // Health Care REIT -> Welltower
+  ['AU000000FDC2', 'AU000000VCX7'], // Federation Centres -> Vicinity Centres
+  ['US4643301090', 'US4622221004'], // Isis -> Ionis Pharmaceuticals
+  ['US5806451093', 'US78409V1044'], // McGraw Hill Financial -> S&P Global
+  ['US5312293005', 'US5312296073'], // Liberty Media -> Liberty SiriusXM
+  ['JP3955400001', 'JP3305990008'], // Bank of Yokohama -> Concordia
+  ['US4517341073', 'BMG475671050'], // IHS -> IHS Markit
+  ['US0138175072', 'US03965L1008'], // Alcoa Inc -> Arconic Inc; the ticker went to the new Alcoa
+  ['US03965L1008', 'US4432011082'], // Arconic Inc -> Howmet; the ticker went to the new Arconic
+  ['GB0033872168', 'GB00BZ02MH16'], // ICAP -> NEX
+  ['CA8283361076', 'CA9628791027'], // Silver Wheaton -> Wheaton Precious Metals
+  ['CH0015536466', 'CH0364749348'], // Galenica -> Vifor Pharma
+  ['IE00BYSZ9G33', 'IE00BF0L3536'], // Allied Irish Banks -> AIB Group
+  ['US92210H1059', 'US9815581098'], // Vantiv -> Worldpay Inc, after it bought Worldpay Group
+  ['US5272881047', 'US47233W1099'], // Leucadia -> Jefferies
+  ['AU0000009771', 'FR0013326246'], // Unibail-Rodamco-Westfield, Australian listing
+  ['CA91911K1021', 'CA0717341071'], // Valeant -> Bausch Health
+  ['US24703L1035', 'US24703L2025'], // Dell, class V -> class C
+  ['VGG607541015', 'VGG1890L1076'], // Michael Kors -> Capri
+  ['US26078J1007', 'US26614N1028'], // DowDuPont -> DuPont de Nemours
+  ['US0549371070', 'US89832Q1094'], // BB&T -> Truist
+  ['US1248572026', 'US92556H2067'], // CBS -> ViacomCBS
+  ['CA2925051047', 'US69047Q1022'], // Encana -> Ovintiv
+  ['IE00B6330302', 'IE00BK9ZQ967'], // Ingersoll-Rand PLC -> Trane; the ticker went to Gardner Denver
+  ['AU000000CTX1', 'AU0000088338'], // Caltex Australia -> Ampol
+  ['NL0011031208', 'US92556V1061'], // Mylan -> Viatris
+  ['NL0010877643', 'NL00150001Q9'], // Fiat Chrysler -> Stellantis
+  ['SG1J27887962', 'SGXE62145532'], // CapitaLand -> CapitaLand Investment
+  ['US25470F3029', 'US9344231041'], // Discovery -> Warner Bros. Discovery
+  ['US0235861004', 'US0235865062'], // Amerco -> U-Haul, other share class
+  ['IE00B1RR8406', 'IE00028FXN24'], // Smurfit Kappa -> Smurfit Westrock
+  ['AU000000SVW5', 'AU0000364754'], // Seven Group -> SGH
+  ['CA11285B1085', 'CA11284G1081'], // Brookfield Renewable Corp -> Brookfield Renewable Partners Inc
 ];

@@ -1556,7 +1556,6 @@
 ["FR0006174348","BVI","BUREAU VERITAS REGISTRE INTERNATIO","Industrials","France",0.00242],
 ["JP3359600008","6753","SHARP CORP","Consumer Discretionary","Japan",0.00231],
 ["JP3343200006","8136","SANRIO LTD","Consumer Discretionary","Japan",0.00229],
-["ES06118459K4","ABE.D","ABERTIS INFRA DER RIGHTS SA","Industrials","Spain",0.00208],
 ["US5526901096","MDU","MDU RESOURCES GROUP INC","Utilities","United States",0.00207],
 ["SG1P66918738","T39","SINGAPORE PRESS HOLDINGS LTD","Consumer Discretionary","Singapore",0.00202],
 ["JP3783420007","9435","HIKARI TSUSHIN INC","Consumer Discretionary","Japan",0.0019],
@@ -1565,7 +1564,6 @@
 ["JP3305960001","3668","COLOPL INC","Information Technology","Japan",0.0018],
 ["JP3955800002","5101","YOKOHAMA RUBBER LTD","Consumer Discretionary","Japan",0.00165],
 ["JP3270000007","6370","KURITA WATER INDUSTRIES LTD","Industrials","Japan",0.00147],
-["ES0673516961","REP.D","REPSOL RIGHTS SA","Energy","Spain",0.00143],
 ["JP3219000001","9364","KAMIGUMI LTD","Industrials","Japan",0.00132],
 ["BMG8063F1068","69","SHANGRI LA ASIA LTD","Consumer Discretionary","Hong Kong",0.00131],
 ["JP3456000003","8233","TAKASHIMAYA LTD","Consumer Discretionary","Japan",0.00128],
@@ -1592,7 +1590,5 @@
 ["US8919061098","TSS","TOTAL SYSTEM SERVICES INC","Information Technology","United States",0.00051],
 ["BMG668971101","659","NWS HOLDINGS LTD","Industrials","Hong Kong",0.00038],
 ["CA1247651088","CAE","CAE INC","Industrials","Canada",0.00038],
-["IL0010841281","DLEKG","DELEK GROUP LTD.","Energy","Israel",0.00029],
-["ES06849339K4","ZOT.D","ZARDOYA OTIS DER RIGHTS SA","Industrials","Spain",0.00022],
-["SG1BC9000001","BAGR","JARDINE CYCLE RIGHTS LTD","Consumer Discretionary","Singapore",0.00007]
+["IL0010841281","DLEKG","DELEK GROUP LTD.","Energy","Israel",0.00029]
 ]}

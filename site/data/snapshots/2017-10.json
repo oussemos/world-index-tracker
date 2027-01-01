@@ -1625,7 +1625,6 @@
 ["JP3164800009","7240","NOK CORP","Consumer Discretionary","Japan",0.00215],
 ["JP3215800008","4118","KANEKA CORP","Materials","Japan",0.00202],
 ["US8816242098","TEVA","TEVA PHARMACEUTICAL INDUSTRIES ADR","Health Care","Israel",0.00195],
-["ES06139009Q9","SAN.D","BANCO SANTANDER RIGHTS SA","Financials","Spain",0.0019],
 ["JP3955800002","5101","YOKOHAMA RUBBER LTD","Consumer Discretionary","Japan",0.00189],
 ["JP3783420007","9435","HIKARI TSUSHIN INC","Consumer Discretionary","Japan",0.00185],
 ["BMG348041077","142","FIRST PACIFIC LTD","Financials","Hong Kong",0.00169],
@@ -1644,12 +1643,10 @@
 ["JP3152740001","2670","ABC MART INC","Consumer Discretionary","Japan",0.00095],
 ["AU000000HVN7","HVN","HARVEY NORMAN HOLDINGS LTD","Consumer Discretionary","Australia",0.00071],
 ["BMG8063F1068","69","SHANGRI LA ASIA LTD","Consumer Discretionary","Hong Kong",0.00063],
-["ES06189009A2","FER.D","FERROVIAL RIGHTS SA","Industrials","Spain",0.00054],
 ["SG1P66918738","T39","SINGAPORE PRESS HOLDINGS LTD","Consumer Discretionary","Singapore",0.00045],
 ["JP3871200006","5463","MARUICHI STEEL TUBE LTD","Materials","Japan",0.00041],
 ["SG1I52882764","S58","SATS LTD","Industrials","Singapore",0.00039],
 ["JP3326410002","6417","SANKYO LTD","Consumer Discretionary","Japan",0.00034],
-["GB00BDFB6Q69","","ROLLS-ROYCE HOLDINGS PLC C- SHARES","Industrials","United Kingdom",0.00029],
 ["FR0013281847","BOLNV","BOLLORE NEW SA","Industrials","France",0.00006],
 ["NZMRPE0001S2","MCY","MERCURY NZ LTD","Utilities","New Zealand",0.00001]
 ]}

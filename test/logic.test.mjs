@@ -5,7 +5,8 @@ import { compare, groupPeriods, netChanges, spells, toSnapshot } from '../site/j
 import { combineClasses, companyKey, linkIsins } from '../scripts/identity.mjs';
 import { insertFigures, keyFigures } from '../scripts/readme.mjs';
 import { stampPage } from '../scripts/stamp.mjs';
-import { datesToTry, monthRange, parseHoldings } from '../scripts/holdings.mjs';
+import { datesToTry, isTemporary, monthRange, parseHoldings, serialiseShares, serialiseSnapshot } from '../scripts/holdings.mjs';
+import { findRenames, toIssue } from '../scripts/renames.mjs';
 
 const row = (isin, ticker, name, weight = 1, country = 'United States') => [isin, ticker, name, 'Energy', country, weight];
 
@@ -87,7 +88,7 @@ const response = (date, n, extra = {}) => {
   return { componentsByNameMap: { holdings: { containersByNameMap: { all: { dataPointsByNameMap: {
     asOfDate: { value: date }, isin: fill((i) => `I${i}`), assetClass: fill((i) => (i === 0 ? 'Cash' : 'Equity')),
     ticker: fill(() => 'T'), issueName: fill(() => 'N'), sectorName: fill(() => 'S'), countryOfRisk: fill(() => 'C'),
-    holdingPercent: fill((i) => i / 1000), ...extra,
+    holdingPercent: fill((i) => i / 1000), unitsHeld: fill((i) => i * 10), ...extra,
   } } } } } };
 };
 
@@ -98,6 +99,64 @@ test('parseHoldings keeps equities, heaviest first, and rejects bad responses', 
   assert.equal(parseHoldings(response(20261230, 0), '2026-12-30'), null);
   assert.equal(parseHoldings(response(20261229, 1000), '2026-12-30'), null, 'data of another day');
   assert.throws(() => parseHoldings(response(20261230, 50), '2026-12-30'), /only 49 stocks/);
+});
+
+test('parseHoldings leaves out temporary lines and fills in a missing ISIN', () => {
+  const names = Array.from({ length: 1000 }, (_, i) => (i === 7 ? 'REPSOL RIGHTS SA' : 'N'));
+  const isins = Array.from({ length: 1000 }, (_, i) => (i === 5 || i === 6 ? null : `I${i}`));
+  const tickers = Array.from({ length: 1000 }, (_, i) => (i === 5 ? 'CPG' : 'T'));
+  const extra = { issueName: { value: names }, isin: { value: isins }, ticker: { value: tickers } };
+  const rows = parseHoldings(response(20261230, 1000, extra), '2026-12-30', { 'CPG|C': 'FOUND' });
+  const found = new Set(rows.map((r) => r[0]));
+  assert.ok(found.has('FOUND') && !found.has('I7') && !found.has(null) && !found.has(undefined));
+  assert.equal(rows.length, 997);
+});
+
+test('temporary lines are told apart from companies', () => {
+  for (const name of ['REPSOL RIGHTS SA', 'DERECHOS CELLNEX TELECOM S.A. SA', 'ROLLS-ROYCE HOLDINGS-ENTITL', 'BOLIDEN REDEMPTION SHARES',
+    'NATIONAL GRID NILL PAID RIGHTS PLC', 'IBERDROLA SA RFD', 'CYBERARK SOFTWARE CONTRA', 'ROLLS-ROYCE PREF C SHARE']) assert.ok(isTemporary('X', name), name);
+  assert.ok(isTemporary('ES06670509S9', 'ACS ACTIVIDADES DE CONSTRUCCION Y'));
+  for (const name of ['RIGHTMOVE PLC', 'WRIGHT MEDICAL GROUP', 'BMW PREF AG', 'CONTRACT SERVICES', 'ATLAS COPCO CLASS A']) assert.ok(!isTemporary('X', name), name);
+});
+
+test('the number of shares held is stored apart from the public snapshot', () => {
+  const holdings = [['B', 'T', 'N', 'S', 'C', 2, 20], ['A', 'T', 'N', 'S', 'C', 1, 10]];
+  assert.deepEqual(JSON.parse(serialiseSnapshot({ date: 'd', holdings })).holdings, holdings.map((r) => r.slice(0, 6)));
+  assert.deepEqual(JSON.parse(serialiseShares({ holdings })), { A: 10, B: 20 });
+});
+
+// Five stocks that stay and grow by 10%, plus one that leaves and one that joins.
+const change = (left, joined) => {
+  const stay = ['P', 'Q', 'R', 'S', 'T'];
+  const month = (last, held) => ({
+    snapshot: toSnapshot({ date: 'd', holdings: [...stay.map((x) => row(x, x, `STAY ${x}${x} ENERGY`)), last.row] }),
+    shares: { ...Object.fromEntries(stay.map((x) => [x, held])), [last.row[0]]: last.shares },
+  });
+  return findRenames(month(left, 100), month(joined, 110));
+};
+
+test('a rename is suggested when the fund holds as many shares as before', () => {
+  const caltex = { row: row('OLD', 'CTX', 'CALTEX ENERGY', 0.01), shares: 1000 };
+  const ampol = (shares, weight = 0.011, country) => ({ row: row('NEW', 'ALD', 'AMPOL ENERGY', weight, country), shares });
+  const [found] = change(caltex, ampol(1100));
+  assert.deepEqual([found.old, found.new, found.reasons], ['OLD', 'NEW', ['shares']]);
+  assert.deepEqual(change(caltex, ampol(2000)), [], 'another number of shares');
+  assert.deepEqual(change(caltex, ampol(1100, 0.03)), [], 'another price');
+  assert.deepEqual(change(caltex, ampol(1100, 0.011, 'Canada')), [], 'another country');
+});
+
+test('a rename is suggested for a rare word in the name or for two large companies', () => {
+  const reasons = (a, b, weight) => change({ row: row('OLD', 'A', a, weight), shares: 100 }, { row: row('NEW', 'B', b, weight), shares: 900 }).map((r) => r.reasons);
+  assert.deepEqual(reasons('SILVER WHEATON', 'WHEATON METALS', 0.01), [['name']]);
+  assert.deepEqual(reasons('ALPHA ENERGY', 'BETA ENERGY', 0.01), [], 'ENERGY is not rare');
+  assert.deepEqual(reasons('ALPHA', 'BETA', 0.3), [['size']]);
+});
+
+test('the issue holds the line to add and a marker that prevents a second one', () => {
+  const [rename] = change({ row: row('OLD', 'CTX', 'CALTEX', 0.01), shares: 1000 }, { row: row('NEW', 'ALD', 'AMPOL', 0.011), shares: 1100 });
+  const { title, body } = toIssue(rename, '2020-05', 'me/repo');
+  assert.equal(title, 'Same company? CALTEX → AMPOL (May 2020)');
+  assert.ok(body.includes("  ['OLD', 'NEW'], // CALTEX -> AMPOL") && body.endsWith('<!-- rename OLD NEW -->'));
 });
 
 test('stamping gives the stylesheet and every script a versioned address', async () => {

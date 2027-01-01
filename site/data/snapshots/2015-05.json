@@ -847,6 +847,7 @@
 ["BMG169621056","BG","BUNGE LTD","Consumer Staples","United States",0.02451],
 ["HK0004000045","4","WHARF (HOLDINGS) LTD","Financials","Hong Kong",0.02451],
 ["JP3634600005","6201","TOYOTA INDUSTRIES CORP","Consumer Discretionary","Japan",0.02439],
+["KYG2103F1019","1113","CHEUNG KONG PROPERTY HOLDINGS LTD","Financials","Hong Kong",0.02436],
 ["DK0060079531","DSV","DSV A/S","Industrials","Denmark",0.02433],
 ["US43300A1043","HLT","HILTON WORLDWIDE HOLDINGS INC","Consumer Discretionary","United States",0.02432],
 ["US00751Y1064","AAP","ADVANCE AUTO PARTS INC","Consumer Discretionary","United States",0.02431],
@@ -1545,14 +1546,11 @@
 ["JP3902000003","9301","MITSUBISHI LOGISTICS CORP","Industrials","Japan",0.00135],
 ["JP3148800000","4062","IBIDEN LTD","Information Technology","Japan",0.00133],
 ["JP3219000001","9364","KAMIGUMI LTD","Industrials","Japan",0.00133],
-["SE0001426065","ATCO IL A","ATLAS COPCO IL A REDEMPTION SHARES","Industrials","Sweden",0.00132],
 ["JP3733400000","5214","NIPPON ELECTRIC GLASS LTD","Information Technology","Japan",0.00127],
 ["JP3598600009","9602","TOHO CO LTD","Consumer Discretionary","Japan",0.0012],
 ["JP3750500005","2702","MCDONALDS HOLDINGS (JAPAN) CO LTD","Consumer Discretionary","Japan",0.00114],
 ["AU000000CIM7","CIM","CIMIC LTD","Industrials","Australia",0.00109],
-["GB00BVYJ8N82","1243612D","ROLLS-ROYCE HOLDINGS-ENTITL","Industrials","United Kingdom",0.00108],
 ["JP3528600004","6366","CHIYODA CORP","Industrials","Japan",0.00105],
-["IT0005091993","MPSAA","BANCA MONTE PASCHI SIENA RIGHTS","Financials","Italy",0.00102],
 ["JP3678800008","8036","HITACHI HIGH TECHNOLOGIES CORP","Information Technology","Japan",0.00101],
 ["JP3802600001","8028","FAMILYMART (JAPAN) LTD","Consumer Staples","Japan",0.001],
 ["JP3871200006","5463","MARUICHI STEEL TUBE LTD","Materials","Japan",0.00094],
@@ -1560,7 +1558,6 @@
 ["AU000000TAH8","TAH","TABCORP HOLDINGS LTD","Consumer Discretionary","Australia",0.0009],
 ["JP3326410002","6417","SANKYO LTD","Consumer Discretionary","Japan",0.00088],
 ["AU000000FLT9","FLT","FLIGHT CENTRE TRAVEL GROUP LTD","Consumer Discretionary","Australia",0.00081],
-["SE0001426073","ATCO IL B","ATLAS COPCO IL B REDEMPTION SHARES","Industrials","Sweden",0.00077],
 ["US6708371033","OGE","OGE ENERGY CORP.","Utilities","United States",0.00073],
 ["JP3689500001","4716","ORACLE JAPAN CORP","Information Technology","Japan",0.00072],
 ["AU000000REA9","REA","REA GROUP LTD","Consumer Discretionary","Australia",0.00071],
@@ -1573,6 +1570,5 @@
 ["CA1247651088","CAE","CAE INC","Industrials","Canada",0.00037],
 ["IT0005092165","BMPS","BANCA MONTE DEI PASCHI DI SIENA SP","Financials","Italy",0.00031],
 ["IL0010841281","DLEKG","DELEK GROUP LTD.","Energy","Israel",0.00029],
-["CH0282256087","SPSNE","SWISS PRIME SITE AG","Financials","Switzerland",0.00005],
-["DE000A14KDW3","DWNG","DEUTSCHE WOHNEN RIGHTS AG","Financials","Germany",0.00003]
+["CH0282256087","SPSNE","SWISS PRIME SITE AG","Financials","Switzerland",0.00005]
 ]}

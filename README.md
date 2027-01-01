@@ -19,9 +19,9 @@ See which companies are in the MSCI World index, which is the largest, and who j
 | Largest company | APPLE | APPLE |
 | Weight of the 10 largest companies | 9.8% | 26.9% |
 | Weight of US companies | 58.3% | 72.6% |
-| Stocks in the index | 1,581 | 1,210 |
+| Stocks in the index | 1,579 | 1,210 |
 
-In the 12 months to December 2026, 50 companies joined and 155 left.
+In the 12 months to December 2026, 49 companies joined and 154 left.
 <!-- figures:end -->
 
 ## What you can do
@@ -69,10 +69,10 @@ The file format may change. If you depend on it, keep your own copy.
 
 I found no free official history of the index members, so this uses the holdings of the iShares Core MSCI World UCITS ETF (SWDA / EUNL), a fund that owns nearly every stock in the index.
 
-- **It is a close stand-in, not the official list.** For the November 2026 review, MSCI reported 42 deletions and this data shows 41. Small stocks can be missing or move slightly early or late, more so before mid-2017. Temporary share lines from takeovers or rights issues can appear with a tiny weight.
+- **It is a close stand-in, not the official list.** For the November 2026 review, MSCI reported 42 deletions and this data shows 41. Small stocks can be missing or move slightly early or late, more so before mid-2017. Short-lived lines, such as rights the fund receives when a company raises money, are left out.
 - **January to June 2017 is missing** at iShares. Those changes are counted in July 2017.
 - **Share classes are combined.** Alphabet A and C count as one company. MSCI counts them separately.
-- **A renamed company stays the same company.** Google becoming Alphabet is not counted as one leaving and one joining, even though the ISIN changed.
+- **A renamed company stays the same company.** Google becoming Alphabet is not counted as one leaving and one joining, even though the ISIN changed. When the name, ticker and ISIN all change at once, a person has to confirm it. Until then the company shows as left and joined.
 
 Found a mistake? [Open an issue](https://github.com/oussemos/world-index-tracker/issues).
 
@@ -93,9 +93,9 @@ To publish your copy, set **Settings → Pages → Source** to **GitHub Actions*
 <details>
 <summary><b>How it works</b></summary>
 
-[`update.yml`](.github/workflows/update.yml) is scheduled every Tuesday. It refreshes the current and previous month, downloads any missing month, tests the data, commits what changed and publishes the site.
+[`update.yml`](.github/workflows/update.yml) is scheduled every Tuesday. It refreshes the current and previous month, downloads any missing month, tests the data, commits what changed and publishes the site. If a company that left and one that joined look like the same company, it [opens an issue](https://github.com/oussemos/world-index-tracker/issues) that asks whether to link them.
 
-MSCI reviews the index in February, May, August and November. Those months average about 39 joiners and leavers, other months about 8, so one list per month is enough.
+MSCI reviews the index in February, May, August and November. Those months average about 37 joiners and leavers, other months about 5, so one list per month is enough.
 
 The download address is the one the iShares website uses itself. It is not a documented API and may change. The workflow then fails and the site keeps the last good data.
 
@@ -105,7 +105,9 @@ The download address is the one the iShares website uses itself. It is not a doc
 | `scripts/build.mjs` | Derives `site/data/index.json`, the history of each company (not committed) and the figures in this README |
 | `scripts/identity.mjs` | Recognises a company across new ISINs and share classes |
 | `scripts/known-links.mjs` | Companies whose name and ticker changed at once, such as Priceline to Booking. Add missing ones here |
+| `scripts/renames.mjs` | Spots possible renames, mainly by the number of shares the fund holds, and opens the issues |
 | `scripts/stamp.mjs` | Before publishing, gives changed styles and scripts a new address so browsers never mix versions |
+| `data/shares/` | The number of shares the fund holds of each stock, used to spot renames |
 | `site/` | The website: plain HTML, CSS and JavaScript |
 | `site/js/i18n.js` | All text in both languages |
 | `test/` | Tests for the code and for the stored data |

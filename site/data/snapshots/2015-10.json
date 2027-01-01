@@ -1544,7 +1544,6 @@
 ["CA7397211086","PSK","PRAIRIESKY ROYALTY LTD","Energy","Canada",0.00256],
 ["JP3785000005","4217","HITACHI CHEMICAL LTD","Materials","Japan",0.00252],
 ["JP3496600002","7262","DAIHATSU MOTOR CO LTD","Consumer Discretionary","Japan",0.00248],
-["ES06139009N6","SAN.D","BANCO SANTANDER RIGHTS SA","Financials","Spain",0.00245],
 ["DK0010244425","MAERSK A","A P MOLLER MAERSK","Industrials","Denmark",0.00244],
 ["BMG988031446","551","YUE YUEN INDUSTRIAL (HOLDINGS) LTD","Consumer Discretionary","Hong Kong",0.00242],
 ["FR0006174348","BVI","BUREAU VERITAS REGISTRE INTERNATIO","Industrials","France",0.00242],
@@ -1580,7 +1579,6 @@
 ["JP3598600009","9602","TOHO CO LTD","Consumer Discretionary","Japan",0.00108],
 ["JP3733400000","5214","NIPPON ELECTRIC GLASS LTD","Information Technology","Japan",0.00102],
 ["JP3148800000","4062","IBIDEN LTD","Information Technology","Japan",0.00086],
-["GB00BYSVPQ32","1333745D","ROLLS-ROYCE HOLDINGS-ENTITL","Industrials","United Kingdom",0.00085],
 ["JP3802600001","8028","FAMILYMART (JAPAN) LTD","Consumer Staples","Japan",0.00085],
 ["AU000000REA9","REA","REA GROUP LTD","Consumer Discretionary","Australia",0.00084],
 ["JP3678800008","8036","HITACHI HIGH TECHNOLOGIES CORP","Information Technology","Japan",0.00084],
@@ -1597,6 +1595,5 @@
 ["CA1247651088","CAE","CAE INC","Industrials","Canada",0.00037],
 ["BMG668971101","659","NWS HOLDINGS LTD","Industrials","Hong Kong",0.00035],
 ["NL0009294552","DL","DELTA LLOYD N.V.","Financials","Netherlands",0.00031],
-["IL0010841281","DLEKG","DELEK GROUP LTD.","Energy","Israel",0.00021],
-["IE00BYTBY434","","RYANAIR HLD NON CUM RED PREF B SHR","Industrials","Ireland",0.00017]
+["IL0010841281","DLEKG","DELEK GROUP LTD.","Energy","Israel",0.00021]
 ]}

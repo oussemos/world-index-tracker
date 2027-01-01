@@ -59,11 +59,13 @@ export function linkIsins(monthlyHoldings, knownLinks = []) {
 
 // What is left of a name without its legal form and share class. GROUP and HOLDING stay:
 // SoftBank Group and SoftBank Corp are two companies.
-const LEGAL_FORM = /\b(INC|CORP|CORPORATION|CO|COMPANY|LTD|LIMITED|PLC|AG|SA|NV|SE|AB|KGAA|THE)\b/g;
+const LEGAL_FORM = /\b(INC|CORP|CORPORATION|CO|COMPANY|LTD|LIMITED|PLC|AG|SA|NV|SE|AB|ASA|KGAA|THE)\b/g;
 const SHARE_CLASS = /\b((CLASS|SERIES|SER) [A-Z]|CLASS|SERIES|SER|PREF|NON VOTING|PAR|PS|SHS|SAVING|[ABCK])\b/g;
+// The same share listed in a second country, such as NEWMONT CORPORATION CDI DEF.
+const SECOND_LISTING = /\b(ADR|CDI|SDR)\b.*$/;
 
 export const companyKey = (name) =>
-  name.toUpperCase().replace(/[^A-Z0-9]+/g, ' ').replace(SHARE_CLASS, ' ').replace(LEGAL_FORM, ' ').replace(/\s+/g, ' ').trim();
+  name.toUpperCase().replace(/[^A-Z0-9]+/g, ' ').replace(SECOND_LISTING, ' ').replace(SHARE_CLASS, ' ').replace(LEGAL_FORM, ' ').replace(/\s+/g, ' ').trim();
 
 // Gives all share classes of a company held in the same month one id (Alphabet A and C).
 // Takes and returns the { isin: id } map of linkIsins.

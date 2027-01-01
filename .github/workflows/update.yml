@@ -9,6 +9,7 @@ on:
 
 permissions:
   contents: write
+  issues: write
   pages: write
   id-token: write
 
@@ -39,7 +40,7 @@ jobs:
       - name: Commit new data
         if: github.event_name != 'push'
         run: |
-          git add site/data README.md
+          git add data site/data README.md
           git diff --cached --quiet && exit 0
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
@@ -54,3 +55,9 @@ jobs:
           path: site
       - id: deploy
         uses: actions/deploy-pages@v5
+
+      - name: Ask about possible renames
+        if: github.event_name != 'push'
+        run: node scripts/renames.mjs --issues
+        env:
+          GH_TOKEN: ${{ github.token }}

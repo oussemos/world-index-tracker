@@ -3,6 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { FRENCH_NAMES, TEXT } from '../site/js/i18n.js';
+import { isTemporary } from '../scripts/holdings.mjs';
 import { compare, groupPeriods, HISTORY_FILES, historyFile, toSnapshot } from '../site/js/compare.js';
 
 const read = async (path) => JSON.parse(await readFile(new URL(`../site/data/${path}`, import.meta.url), 'utf8'));
@@ -63,6 +64,31 @@ test('Alphabet is one company throughout, under its old and new name', async () 
     const { classes, weight } = (await load(month)).stocks.get(a);
     assert.equal(classes.length, 2, month);
     assert.ok(Math.abs(classes[0].weight + classes[1].weight - weight) < 1e-9, month);
+  }
+});
+
+test('renamed companies never count as joined or left', async () => {
+  const months = new Map(index.months.map((m) => [m.month, m]));
+  const same = (isin) => index.alias[isin] ?? isin;
+  for (const [month, before, after] of [
+    ['2022-01', 'GB00B03MLX29', 'GB00BP6MXD84'], // Shell
+    ['2020-05', 'AU000000CTX1', 'AU0000088338'], // Ampol
+    ['2020-03', 'IE00B6330302', 'IE00BK9ZQ967'], // Trane
+    ['2026-12', 'CA11285B1085', 'CA11284G1081'], // Brookfield Renewable
+    ['2026-03', 'GB00BD6K4575', 'GB00BD6K4575'], // Compass, published without its ISIN
+  ]) {
+    assert.equal(same(before), same(after), month);
+    assert.ok(![...months.get(month).joined, ...months.get(month).left].includes(same(after)), month);
+  }
+  assert.notEqual(same('US45687V1061'), same('IE00B6330302'), 'Ingersoll Rand Inc took the ticker of another company');
+});
+
+test('no temporary line is stored, and every stock has a number of shares', async () => {
+  for (const { month } of index.months) {
+    const { holdings } = await read(`snapshots/${month}.json`);
+    const shares = await read(`../../data/shares/${month}.json`);
+    assert.equal(Object.keys(shares).length, holdings.length, month);
+    for (const [isin, , name] of holdings) assert.ok(shares[isin] > 0 && !isTemporary(isin, name), `${month} ${name}`);
   }
 });
 
