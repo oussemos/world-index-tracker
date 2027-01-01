@@ -39,7 +39,7 @@ jobs:
       - name: Commit new data
         if: github.event_name != 'push'
         run: |
-          git add site/data
+          git add site/data README.md
           git diff --cached --quiet && exit 0
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'

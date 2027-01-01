@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { compare, groupPeriods, netChanges, spells, toSnapshot } from '../site/js/compare.js';
 import { combineClasses, companyKey, linkIsins } from '../scripts/identity.mjs';
+import { insertFigures, keyFigures } from '../scripts/readme.mjs';
 import { stampPage } from '../scripts/stamp.mjs';
 import { datesToTry, monthRange, parseHoldings } from '../scripts/holdings.mjs';
 
@@ -106,4 +107,17 @@ test('stamping gives the stylesheet and every script a versioned address', async
   assert.ok(page.includes('"./js/dom.js":"./js/dom.js?v=c"'));
   assert.ok(page.indexOf('importmap') < page.indexOf('type="module"'), 'the import map must come first');
   assert.throws(() => stampPage(page, { 'styles.css': 'a', 'js/app.js': 'b' }), /exactly one/);
+});
+
+test('README figures cover the last 12 months and replace the previous ones', () => {
+  const months = Array.from({ length: 14 }, (_, i) => ({
+    month: `${2020 + Math.floor(i / 12)}-${String((i % 12) + 1).padStart(2, '0')}`, joined: [`J${i}`], left: [], top10: 10, us: 60, count: 1234,
+  }));
+  const figures = keyFigures(months, { first: 'A', last: 'B' });
+  assert.ok(figures.includes('In the 12 months to February 2021, 12 companies joined and 0 left.'));
+  const empty = 'a\n<!-- figures:start (written by scripts/build.mjs) -->\n<!-- figures:end -->\nb';
+  const once = insertFigures(empty, figures);
+  assert.ok(once.startsWith('a\n') && once.endsWith('\nb') && once.includes('| Stocks in the index | 1,234 | 1,234 |'));
+  assert.equal(insertFigures(once, figures), once);
+  assert.throws(() => insertFigures('no markers', figures), /markers/);
 });

@@ -1,48 +1,123 @@
 # World Index Tracker
 
-Tracks which companies are in the MSCI World index: the number one, who joined, who left, how concentrated the index is, how any two months compare, and the history of each company. In English and French. Monthly data since December 2014.
+See which companies are in the MSCI World index, which is the largest, and who joined or left, every month since December 2014.
 
-## Run it locally
+### **[Open the site →](https://oussemos.github.io/world-index-tracker/)**
 
-Needs Node 22 or newer. There is nothing to install.
+It is free, has no ads or tracking, and is available in English and French.
 
-```sh
-npm start        # site on http://localhost:8000
-npm run update   # download new holdings and rebuild the index
-npm test         # test the logic and the stored data
+<a href="https://oussemos.github.io/world-index-tracker/">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/screenshot-dark.png">
+    <img src="docs/screenshot-light.png" alt="The site: the largest company today, every company that has been number one, and how concentrated the index is">
+  </picture>
+</a>
+
+## The index at a glance
+
+<!-- figures:start (written by scripts/build.mjs) -->
+| | December 2014 | December 2026 |
+|---|---|---|
+| Largest company | APPLE | APPLE |
+| Weight of the 10 largest companies | 9.8% | 26.9% |
+| Weight of US companies | 58.3% | 72.6% |
+| Stocks in the index | 1,581 | 1,210 |
+
+In the 12 months to December 2026, 50 companies joined and 155 left.
+<!-- figures:end -->
+
+## What you can do
+
+- **See who leads the index**, and every company that has been number one.
+- **See who joined and who left**, by month or by year.
+- **Compare any two months:** top 10, biggest weight changes, sectors and countries.
+- **Open any company** to see its weight and rank over time, even if it has left the index.
+- **Share what you see:** the address of the page keeps the period or company you chose.
+
+## Use the data
+
+The monthly lists are plain JSON files. You can load them from any program or web page, without a key.
+
+| File | Content |
+|---|---|
+| [`data/snapshots/2026-12.json`](https://oussemos.github.io/world-index-tracker/data/snapshots/2026-12.json) | Every stock at the end of a month, heaviest first: ISIN, ticker, name, sector, country, weight in % |
+| [`data/index.json`](https://oussemos.github.io/world-index-tracker/data/index.json) | One entry per month: number of stocks and companies, largest company, weight of the top 10 and of the US, who joined and left |
+
+This Python example lists who joined and left in 2026:
+
+```python
+import json
+from urllib.request import urlopen
+
+BASE = "https://oussemos.github.io/world-index-tracker/data"
+
+def load(path):
+    return json.load(urlopen(f"{BASE}/{path}"))
+
+alias = load("index.json")["alias"]  # old and new ISINs, and share classes, of one company
+
+def companies(month):
+    holdings = load(f"snapshots/{month}.json")["holdings"]
+    return {alias.get(isin, isin): name for isin, ticker, name, sector, country, weight in holdings}
+
+before, after = companies("2025-12"), companies("2026-12")
+print("Joined:", [after[id] for id in after.keys() - before.keys()])
+print("Left:", [before[id] for id in before.keys() - after.keys()])
 ```
 
-## Publish it
+The file format may change. If you depend on it, keep your own copy.
 
-1. In the repository, open **Settings → Pages** and set **Source** to **GitHub Actions**.
-2. Push to `main`, or start the workflow by hand from the **Actions** tab.
+## How accurate it is
 
-GitHub Pages needs a public repository or a paid plan. A published site is public even if the repository is private.
+I found no free official history of the index members, so this uses the holdings of the iShares Core MSCI World UCITS ETF (SWDA / EUNL), a fund that owns nearly every stock in the index.
 
-## How it updates
-
-`.github/workflows/update.yml` runs every Tuesday. It refreshes the current and previous month, downloads any month that is missing, tests the data, commits it if something changed, and publishes the site. Each month keeps its last trading day.
-
-MSCI reviews the index in February, May, August and November. Those months average about 39 joiners and leavers, other months about 8, so monthly history is enough. The weekly run only keeps the running month fresh.
-
-## Where the data comes from
-
-MSCI does not publish free historical constituent lists. This uses the daily holdings of the iShares Core MSCI World UCITS ETF (SWDA / EUNL), which holds nearly every stock in the index.
-
-- **It is a close stand-in, not the official list.** Small stocks can be missing or move slightly early or late, more so before mid-2017, and temporary share lines from takeovers or rights issues can appear with a tiny weight. For the November 2026 review, MSCI reported 42 deletions and this data shows 41.
-- **Share classes are combined.** Alphabet A and C count as one company, matched by name and country in `scripts/identity.mjs`. MSCI counts them separately.
+- **It is a close stand-in, not the official list.** For the November 2026 review, MSCI reported 42 deletions and this data shows 41. Small stocks can be missing or move slightly early or late, more so before mid-2017. Temporary share lines from takeovers or rights issues can appear with a tiny weight.
 - **January to June 2017 is missing** at iShares. Those changes are counted in July 2017.
-- **New ISINs are linked.** After a split, renaming or change of legal seat, a stock gets a new ISIN. `scripts/identity.mjs` links them by ticker and name, so Google becoming Alphabet is not a change. When both changed at once (Priceline to Booking), add the pair to `scripts/known-links.mjs`.
-- **The download address is the one the iShares website uses itself.** It is not a documented API and may change. The workflow then fails and the site keeps the last good data.
-- Check the iShares and MSCI terms before redistributing the data.
+- **Share classes are combined.** Alphabet A and C count as one company. MSCI counts them separately.
+- **A renamed company stays the same company.** Google becoming Alphabet is not counted as one leaving and one joining, even though the ISIN changed.
 
-## Files
+Found a mistake? [Open an issue](https://github.com/oussemos/world-index-tracker/issues).
+
+## Run your own copy
+
+You need [Node](https://nodejs.org) 24 or newer, and Python 3 for the local web server. There is nothing to install.
+
+```sh
+git clone https://github.com/oussemos/world-index-tracker
+cd world-index-tracker
+npm start        # site on http://localhost:8000
+npm run update   # download new holdings and rebuild the data
+npm test         # test the code and the stored data
+```
+
+To publish your copy, set **Settings → Pages → Source** to **GitHub Actions**, then push to `main`.
+
+<details>
+<summary><b>How it works</b></summary>
+
+[`update.yml`](.github/workflows/update.yml) is scheduled every Tuesday. It refreshes the current and previous month, downloads any missing month, tests the data, commits what changed and publishes the site.
+
+MSCI reviews the index in February, May, August and November. Those months average about 39 joiners and leavers, other months about 8, so one list per month is enough.
+
+The download address is the one the iShares website uses itself. It is not a documented API and may change. The workflow then fails and the site keeps the last good data.
 
 | Path | Content |
 |---|---|
-| `scripts/fetch.mjs` | Downloads holdings into `site/data/snapshots/YYYY-MM.json` |
-| `scripts/build.mjs` | Derives `site/data/index.json` and the per-stock files in `site/data/history/` from the snapshots. The latter are not committed |
+| `scripts/fetch.mjs` | Downloads holdings into `site/data/snapshots/` |
+| `scripts/build.mjs` | Derives `site/data/index.json`, the history of each company (not committed) and the figures in this README |
+| `scripts/identity.mjs` | Recognises a company across new ISINs and share classes |
+| `scripts/known-links.mjs` | Companies whose name and ticker changed at once, such as Priceline to Booking. Add missing ones here |
 | `scripts/stamp.mjs` | Before publishing, gives changed styles and scripts a new address so browsers never mix versions |
-| `site/` | The website: plain HTML, CSS and JavaScript, no build step |
-| `site/js/i18n.js` | All text in both languages. A test fails if a translation is missing |
-| `test/` | Tests for the logic and for the stored data |
+| `site/` | The website: plain HTML, CSS and JavaScript |
+| `site/js/i18n.js` | All text in both languages |
+| `test/` | Tests for the code and for the stored data |
+
+</details>
+
+## Licence
+
+The code is under the [MIT licence](LICENSE): you can use, change and share it if you keep the copyright notice.
+
+The licence does not cover the holdings data, which comes from iShares. Check the iShares and MSCI terms before you redistribute it.
+
+This project is not affiliated with MSCI or BlackRock, and nothing here is investment advice.
