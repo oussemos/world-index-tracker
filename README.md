@@ -4,8 +4,6 @@ See which companies are in the MSCI World index, which is the largest, and who j
 
 ### **[Open the site →](https://oussemos.github.io/world-index-tracker/)**
 
-It is free, has no ads or tracking, and is available in English and French.
-
 <a href="https://oussemos.github.io/world-index-tracker/">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/screenshot-dark.png">
