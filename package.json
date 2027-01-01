@@ -1,5 +1,5 @@
 {
-  "name": "msci-world-constituents",
+  "name": "world-index-tracker",
   "private": true,
   "type": "module",
   "engines": { "node": ">=22" },

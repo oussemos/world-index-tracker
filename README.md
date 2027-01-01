@@ -1,4 +1,4 @@
-# MSCI World constituents
+# World Index Tracker
 
 Tracks which stocks are in the MSCI World index: the number one, who joined, who left, and how any two months compare. Monthly data since December 2014.
 

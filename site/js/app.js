@@ -239,7 +239,7 @@ async function renderHero() {
   const [first, ...others] = [...snapshot.stocks.values()].slice(0, 6);
   const lastOther = months.findLastIndex((m) => m.leader !== first.id);
   const previous = index.leaders.find((l) => l.id === months[lastOther]?.leader);
-  $('as-of').textContent = `${count(latest.count)} stocks on ${dayLabel(latest.date)}`;
+  $('as-of').textContent = `MSCI World: ${count(latest.count)} stocks on ${dayLabel(latest.date)}`;
   $('hero').replaceChildren(
     h('div', null,
       h('p', { class: 'muted' }, 'Number one in the index'),
